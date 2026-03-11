@@ -80,13 +80,16 @@ Download the data files from the `data/` folder and follow the task description 
 
 ---
 
-## Tools Used
+## Tools & AI Models Used
 
-- **Cursor AI** (Claude) — AI coding assistant and data analysis
+- **Claude Opus 4.6** (via Cursor IDE) — planning and architecture
+- **Claude Sonnet 4.6** (via Cursor IDE) — coding, deployment, and all translations
 - **Chart.js** — interactive charts
 - **HTML / CSS / JavaScript** — fully static, no frameworks
 - **IBM Plex fonts** — typography
 - **GitHub Pages** — free static hosting
+
+> **Note:** All English ↔ Latvian translations in this project were AI-generated (Claude Sonnet 4.6), demonstrating the multilingual capabilities of modern AI tools in a real educational context.
 
 ---
 
@@ -95,10 +98,9 @@ Download the data files from the `data/` folder and follow the task description 
 | Item | Cost |
 |------|------|
 | Hosting (GitHub Pages) | Free, indefinitely |
-| AI coding assistant (Cursor Pro) | ~€20/month |
-| Data analysis AI (Claude.ai / ChatGPT free tier) | Free |
-| Time investment | ~8–12 hours |
+| AI token cost (planning + coding + translations) | ~€5 |
 | Backend / database | None required |
+| **Total time (idea → deployed project)** | **~2 hours** |
 
 ---
 

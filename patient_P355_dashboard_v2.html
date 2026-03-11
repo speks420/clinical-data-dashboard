@@ -652,6 +652,7 @@
     background: linear-gradient(90deg, var(--accent), var(--purple), var(--accent2), var(--red));
     border-radius: 2px;
     margin: 60px 0 20px;
+    padding-bottom: 90px;
   }
 
   .chrono-year-label {
@@ -705,7 +706,8 @@
 
   .chrono-tooltip {
     position: absolute;
-    bottom: calc(100% + 14px);
+    top: calc(100% + 14px);
+    bottom: auto;
     left: 50%;
     transform: translateX(-50%);
     background: var(--surface2);
@@ -713,7 +715,6 @@
     padding: 10px 14px;
     font-size: 0.75rem;
     color: var(--text);
-    white-space: nowrap;
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.2s;
@@ -721,16 +722,18 @@
     max-width: 300px;
     white-space: normal;
     line-height: 1.4;
+    min-width: 180px;
   }
 
   .chrono-tooltip::after {
     content: '';
     position: absolute;
-    top: 100%;
+    bottom: 100%;
+    top: auto;
     left: 50%;
     transform: translateX(-50%);
     border: 6px solid transparent;
-    border-top-color: var(--border);
+    border-bottom-color: var(--border);
   }
 
   .chrono-event:hover .chrono-tooltip {
@@ -863,11 +866,11 @@
       <h1 data-i18n="header_title">Clinical Patient Dashboard &mdash; MI Registry 2014–2017</h1>
       <h2><span data-i18n="header_subtitle">Female, Age 57</span> &nbsp;·&nbsp; <span data-i18n="header_condition">End-Stage Renal Disease on Haemodialysis</span></h2>
       <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;">
-        <span class="tag red">I251 · Atherosclerotic Heart Disease</span>
-        <span class="tag">I120 · Hypertensive Renal Disease</span>
-        <span class="tag purple">N185 · CKD Stage 5</span>
-        <span class="tag yellow">I229 · Subsequent MI · 2015</span>
-        <span class="tag">Z491 · Haemodialysis</span>
+        <span class="tag red" data-i18n="tag_i251">I251 · Atherosclerotic Heart Disease</span>
+        <span class="tag" data-i18n="tag_i120">I120 · Hypertensive Renal Disease</span>
+        <span class="tag purple" data-i18n="tag_n185">N185 · CKD Stage 5</span>
+        <span class="tag yellow" data-i18n="tag_i229">I229 · Subsequent MI · 2015</span>
+        <span class="tag" data-i18n="tag_z491">Z491 · Haemodialysis</span>
       </div>
     </div>
     <div class="status-deceased">
@@ -951,9 +954,9 @@
           <div class="timeline-details" data-i18n="tl1_details">Admitted with I110 (Hypertensive heart disease + heart failure). CKD N180 present. Immediately placed on haemodialysis programme (Z491). First prescriptions: darbepoetin alfa (anaemia) + calcitriol (bone disease).</div>
           <div style="margin-top:8px;">
             <span class="timeline-badge highlight">I110</span>
-            <span class="timeline-badge highlight">I500 Heart Failure</span>
-            <span class="timeline-badge">N180 CKD</span>
-            <span class="timeline-badge">Z491 HD Start</span>
+            <span class="timeline-badge highlight" data-i18n="badge_i500_hf">I500 Heart Failure</span>
+            <span class="timeline-badge" data-i18n="badge_n180_ckd">N180 CKD</span>
+            <span class="timeline-badge" data-i18n="badge_z491_hd">Z491 HD Start</span>
           </div>
         </div>
 
@@ -962,9 +965,9 @@
           <div class="timeline-title" data-i18n="tl2_title">Uncontrolled Hypertension, Escalating CKD to Stage 5</div>
           <div class="timeline-details" data-i18n="tl2_details">Three hospitalisations in 10 weeks. Hypertension resistant to treatment. CKD progresses from N180 → N183 → N185 (stage 5). Antihypertensive therapy initiated: moxonidine, lercanidipine, fosinopril, doxazosin.</div>
           <div style="margin-top:8px;">
-            <span class="timeline-badge">I10 Hypertension</span>
+            <span class="timeline-badge" data-i18n="badge_i10_htn">I10 Hypertension</span>
             <span class="timeline-badge highlight">N183→N185</span>
-            <span class="timeline-badge">4 antihypertensives</span>
+            <span class="timeline-badge" data-i18n="badge_4_antihtn">4 antihypertensives</span>
           </div>
         </div>
 
@@ -973,9 +976,9 @@
           <div class="timeline-title" data-i18n="tl3_title">Arterial Thromboembolism — Lower Extremity (11 days)</div>
           <div class="timeline-details" data-i18n="tl3_details">Longest single hospitalisation (11 days). I743 — Embolism and thrombosis of arteries of lower extremities, complicated by I709 (atherosclerosis of other arteries). Severe vascular disease indicating systemic atherosclerosis.</div>
           <div style="margin-top:8px;">
-            <span class="timeline-badge highlight">I743 Arterial Thrombosis</span>
-            <span class="timeline-badge">I709 Atherosclerosis</span>
-            <span class="timeline-badge">11 days inpatient</span>
+            <span class="timeline-badge highlight" data-i18n="badge_i743_thromb">I743 Arterial Thrombosis</span>
+            <span class="timeline-badge" data-i18n="badge_i709_athero">I709 Atherosclerosis</span>
+            <span class="timeline-badge" data-i18n="badge_11days">11 days inpatient</span>
           </div>
         </div>
 
@@ -984,9 +987,9 @@
           <div class="timeline-title" data-i18n="tl4_title">No Hospitalisation · 162 Outpatient Visits (mostly dialysis)</div>
           <div class="timeline-details" data-i18n="tl4_details">Year of relative stability. No inpatient admissions. Continuous haemodialysis 3×/week at nephrology outpatient facility. Regular darbepoetin alfa and calcitriol prescriptions every ~3 months.</div>
           <div style="margin-top:8px;">
-            <span class="timeline-badge">162 visits</span>
-            <span class="timeline-badge highlight">0 hospitalisations</span>
-            <span class="timeline-badge">HD maintenance</span>
+            <span class="timeline-badge" data-i18n="badge_162visits">162 visits</span>
+            <span class="timeline-badge highlight" data-i18n="badge_0hosp">0 hospitalisations</span>
+            <span class="timeline-badge" data-i18n="badge_hd_maint">HD maintenance</span>
           </div>
         </div>
 
@@ -995,9 +998,9 @@
           <div class="timeline-title" data-i18n="tl5_title">Subsequent Myocardial Infarction (I229)</div>
           <div class="timeline-details" data-i18n="tl5_details">Admitted with subsequent MI (I229) — occurs in a patient with prior ischaemic heart disease. Co-diagnoses: I255 (Chronic ischaemic heart disease), I500 (Heart failure), N184 (CKD stage 4 also coded). 2-day hospitalisation. New antihypertensives added post-MI.</div>
           <div style="margin-top:8px;">
-            <span class="timeline-badge highlight">I229 Subsequent MI</span>
-            <span class="timeline-badge">I255 Chronic IHD</span>
-            <span class="timeline-badge">I500 Heart Failure</span>
+            <span class="timeline-badge highlight" data-i18n="badge_i229_mi">I229 Subsequent MI</span>
+            <span class="timeline-badge" data-i18n="badge_i255_ihd">I255 Chronic IHD</span>
+            <span class="timeline-badge" data-i18n="badge_i500_hf">I500 Heart Failure</span>
           </div>
         </div>
 
@@ -1006,9 +1009,9 @@
           <div class="timeline-title" data-i18n="tl6_title">Calcium Acetate Added · Phosphate Binder for CKD-MBD</div>
           <div class="timeline-details" data-i18n="tl6_details">V03AE07 (calcium acetate) added Sept 2015 — phosphate binder confirming progressive CKD-mineral bone disease. 176 outpatient visits (peak year), mostly dialysis + cardiac monitoring (angiography, radiology noted).</div>
           <div style="margin-top:8px;">
-            <span class="timeline-badge highlight">V03AE07 added</span>
-            <span class="timeline-badge">176 visits (peak)</span>
-            <span class="timeline-badge">Angiography done</span>
+            <span class="timeline-badge highlight" data-i18n="badge_v03_added">V03AE07 added</span>
+            <span class="timeline-badge" data-i18n="badge_176visits">176 visits (peak)</span>
+            <span class="timeline-badge" data-i18n="badge_angio">Angiography done</span>
           </div>
         </div>
 
@@ -1017,10 +1020,10 @@
           <div class="timeline-title" data-i18n="tl7_title">Frequent Admissions · Atrial Fibrillation · Anaemia · GI Issues</div>
           <div class="timeline-details" data-i18n="tl7_details">Six hospitalisations in 8 months. Aug 2016: I480 (atrial fibrillation) and I252 (chronic ischaemic HD) appear. D649 (anaemia), E211 (primary hyperparathyroidism), K317–K318 (gastric issues). Z955 (coronary artery stent present). Clinical picture severely deteriorating.</div>
           <div style="margin-top:8px;">
-            <span class="timeline-badge highlight">I480 AF new</span>
-            <span class="timeline-badge highlight">6 hospitalisations</span>
-            <span class="timeline-badge">E211 Hyperparathyroid</span>
-            <span class="timeline-badge">Z955 Stent</span>
+            <span class="timeline-badge highlight" data-i18n="badge_i480_af">I480 AF new</span>
+            <span class="timeline-badge highlight" data-i18n="badge_6hosp">6 hospitalisations</span>
+            <span class="timeline-badge" data-i18n="badge_e211_hpt">E211 Hyperparathyroid</span>
+            <span class="timeline-badge" data-i18n="badge_z955_stent">Z955 Stent</span>
           </div>
         </div>
 
@@ -1029,9 +1032,9 @@
           <div class="timeline-title" data-i18n="tl8_title">Died from Atherosclerotic Heart Disease (I251)</div>
           <div class="timeline-details" data-i18n="tl8_details">29 outpatient visits in Jan–Mar 2017 (dialysis continuing until near death). Cause: I251 — Atherosclerotic heart disease of native coronary artery. Final outcome after 4 years of multi-system disease managed at Hospital 2.</div>
           <div style="margin-top:8px;">
-            <span class="timeline-badge highlight">I251 Cause of Death</span>
-            <span class="timeline-badge">Age 57</span>
-            <span class="timeline-badge">4yr observation</span>
+            <span class="timeline-badge highlight" data-i18n="badge_i251_cod">I251 Cause of Death</span>
+            <span class="timeline-badge" data-i18n="badge_age57">Age 57</span>
+            <span class="timeline-badge" data-i18n="badge_4yr">4yr observation</span>
           </div>
         </div>
 
@@ -1087,86 +1090,86 @@
         <tr>
           <td>2013-03-20</td><td>2013-03-22</td><td class="days-cell">2</td>
           <td class="code-cell">I110</td>
-          <td>Hypertensive heart disease with heart failure</td>
+          <td data-i18n="dx_i110">Hypertensive heart disease with heart failure</td>
           <td><span class="timeline-badge">I500</span><span class="timeline-badge">N180</span><span class="timeline-badge">Z491</span></td>
-          <td><span class="severity-dot" style="background:#f97316;"></span>High</td>
+          <td><span class="severity-dot" style="background:#f97316;"></span><span data-i18n="sev_high">High</span></td>
         </tr>
         <tr>
           <td>2013-04-14</td><td>2013-04-18</td><td class="days-cell">4</td>
           <td class="code-cell">I10</td>
-          <td>Essential (primary) hypertension</td>
+          <td data-i18n="dx_i10_htn">Essential (primary) hypertension</td>
           <td><span class="timeline-badge">D509</span><span class="timeline-badge">I120</span><span class="timeline-badge">N185</span><span class="timeline-badge">Z491</span></td>
-          <td><span class="severity-dot" style="background:#f97316;"></span>High</td>
+          <td><span class="severity-dot" style="background:#f97316;"></span><span data-i18n="sev_high">High</span></td>
         </tr>
         <tr>
           <td>2013-05-08</td><td>2013-05-09</td><td class="days-cell">1</td>
           <td class="code-cell">I120</td>
-          <td>Hypertensive renal disease with renal failure</td>
+          <td data-i18n="dx_i120_renal">Hypertensive renal disease with renal failure</td>
           <td><span class="timeline-badge">N183</span><span class="timeline-badge">Z490</span><span class="timeline-badge">Z491</span></td>
-          <td><span class="severity-dot" style="background:#eab308;"></span>Moderate</td>
+          <td><span class="severity-dot" style="background:#eab308;"></span><span data-i18n="sev_moderate">Moderate</span></td>
         </tr>
         <tr>
           <td>2013-06-04</td><td>2013-06-08</td><td class="days-cell">4</td>
           <td class="code-cell">I10</td>
-          <td>Essential (primary) hypertension</td>
+          <td data-i18n="dx_i10_htn">Essential (primary) hypertension</td>
           <td><span class="timeline-badge">I252</span><span class="timeline-badge">I500</span><span class="timeline-badge">I744</span><span class="timeline-badge">N185</span></td>
-          <td><span class="severity-dot" style="background:#f97316;"></span>High</td>
+          <td><span class="severity-dot" style="background:#f97316;"></span><span data-i18n="sev_high">High</span></td>
         </tr>
         <tr style="background:rgba(239,68,68,0.04);">
           <td>2013-06-18</td><td>2013-06-29</td><td class="days-cell" style="color:#ef4444;">11</td>
           <td class="code-cell" style="color:#ef4444;">I743</td>
-          <td style="color:#e2e8f0;font-weight:600;">Embolism & thrombosis — lower extremity arteries</td>
-          <td><span class="timeline-badge">I709 Atherosclerosis</span></td>
-          <td><span class="severity-dot" style="background:#ef4444;box-shadow:0 0 6px #ef4444;"></span>Critical</td>
+          <td style="color:#e2e8f0;font-weight:600;" data-i18n="dx_i743_embol">Embolism &amp; thrombosis — lower extremity arteries</td>
+          <td><span class="timeline-badge" data-i18n="badge_i709_athero">I709 Atherosclerosis</span></td>
+          <td><span class="severity-dot" style="background:#ef4444;box-shadow:0 0 6px #ef4444;"></span><span data-i18n="sev_critical">Critical</span></td>
         </tr>
         <tr style="background:rgba(239,68,68,0.04);">
           <td>2015-03-19</td><td>2015-03-21</td><td class="days-cell">2</td>
           <td class="code-cell" style="color:#ef4444;">I229</td>
-          <td style="color:#e2e8f0;font-weight:600;">Subsequent Myocardial Infarction</td>
+          <td style="color:#e2e8f0;font-weight:600;" data-i18n="dx_i229_mi">Subsequent Myocardial Infarction</td>
           <td><span class="timeline-badge">I10</span><span class="timeline-badge">I255</span><span class="timeline-badge">I500</span><span class="timeline-badge">N184</span></td>
-          <td><span class="severity-dot" style="background:#ef4444;box-shadow:0 0 6px #ef4444;"></span>Critical</td>
+          <td><span class="severity-dot" style="background:#ef4444;box-shadow:0 0 6px #ef4444;"></span><span data-i18n="sev_critical">Critical</span></td>
         </tr>
         <tr>
           <td>2016-05-14</td><td>2016-05-15</td><td class="days-cell">1</td>
           <td class="code-cell">I120</td>
-          <td>Hypertensive renal disease with renal failure</td>
+          <td data-i18n="dx_i120_renal">Hypertensive renal disease with renal failure</td>
           <td><span class="timeline-badge">N185</span><span class="timeline-badge">T817</span><span class="timeline-badge">Z491</span></td>
-          <td><span class="severity-dot" style="background:#eab308;"></span>Moderate</td>
+          <td><span class="severity-dot" style="background:#eab308;"></span><span data-i18n="sev_moderate">Moderate</span></td>
         </tr>
         <tr>
           <td>2016-08-02</td><td>2016-08-05</td><td class="days-cell">3</td>
           <td class="code-cell">I120</td>
-          <td>Hypertensive renal disease with renal failure</td>
-          <td><span class="timeline-badge">D649 Anaemia</span><span class="timeline-badge">E211 Hyperparathyroid</span><span class="timeline-badge">N185</span></td>
-          <td><span class="severity-dot" style="background:#f97316;"></span>High</td>
+          <td data-i18n="dx_i120_renal">Hypertensive renal disease with renal failure</td>
+          <td><span class="timeline-badge" data-i18n="badge_d649">D649 Anaemia</span><span class="timeline-badge" data-i18n="badge_e211_hpt">E211 Hyperparathyroid</span><span class="timeline-badge">N185</span></td>
+          <td><span class="severity-dot" style="background:#f97316;"></span><span data-i18n="sev_high">High</span></td>
         </tr>
         <tr>
           <td>2016-08-20</td><td>2016-08-21</td><td class="days-cell">1</td>
           <td class="code-cell">I120</td>
-          <td>Hypertensive renal disease with renal failure</td>
+          <td data-i18n="dx_i120_renal">Hypertensive renal disease with renal failure</td>
           <td><span class="timeline-badge">N185</span><span class="timeline-badge">Z491</span></td>
-          <td><span class="severity-dot" style="background:#eab308;"></span>Moderate</td>
+          <td><span class="severity-dot" style="background:#eab308;"></span><span data-i18n="sev_moderate">Moderate</span></td>
         </tr>
         <tr style="background:rgba(168,85,247,0.04);">
           <td>2016-08-31</td><td>2016-09-04</td><td class="days-cell">4</td>
           <td class="code-cell">I120</td>
-          <td>Hypertensive renal disease with renal failure</td>
-          <td><span class="timeline-badge">I252</span><span class="timeline-badge" style="border-color:#a855f7;color:#a855f7;">I480 AF new</span><span class="timeline-badge">I500</span><span class="timeline-badge">Z955 Stent</span></td>
-          <td><span class="severity-dot" style="background:#f97316;"></span>High</td>
+          <td data-i18n="dx_i120_renal">Hypertensive renal disease with renal failure</td>
+          <td><span class="timeline-badge">I252</span><span class="timeline-badge" style="border-color:#a855f7;color:#a855f7;" data-i18n="badge_i480_af">I480 AF new</span><span class="timeline-badge">I500</span><span class="timeline-badge" data-i18n="badge_z955_stent">Z955 Stent</span></td>
+          <td><span class="severity-dot" style="background:#f97316;"></span><span data-i18n="sev_high">High</span></td>
         </tr>
         <tr>
           <td>2016-10-26</td><td>2016-10-28</td><td class="days-cell">2</td>
           <td class="code-cell">I120</td>
-          <td>Hypertensive renal disease with renal failure</td>
-          <td><span class="timeline-badge">K317 Gastric ulcer</span><span class="timeline-badge">K318</span><span class="timeline-badge">N185</span></td>
-          <td><span class="severity-dot" style="background:#eab308;"></span>Moderate</td>
+          <td data-i18n="dx_i120_renal">Hypertensive renal disease with renal failure</td>
+          <td><span class="timeline-badge" data-i18n="badge_k317">K317 Gastric ulcer</span><span class="timeline-badge">K318</span><span class="timeline-badge">N185</span></td>
+          <td><span class="severity-dot" style="background:#eab308;"></span><span data-i18n="sev_moderate">Moderate</span></td>
         </tr>
         <tr>
           <td>2016-12-09</td><td>2016-12-11</td><td class="days-cell">2</td>
           <td class="code-cell">I120</td>
-          <td>Hypertensive renal disease with renal failure</td>
+          <td data-i18n="dx_i120_renal">Hypertensive renal disease with renal failure</td>
           <td><span class="timeline-badge">N185</span><span class="timeline-badge">Z491</span></td>
-          <td><span class="severity-dot" style="background:#eab308;"></span>Moderate</td>
+          <td><span class="severity-dot" style="background:#eab308;"></span><span data-i18n="sev_moderate">Moderate</span></td>
         </tr>
       </tbody>
     </table>
@@ -1187,9 +1190,9 @@
           <div class="med-class" data-i18n="med1_class">Erythropoiesis Stimulating Agent · CKD Anaemia</div>
         </div>
         <div class="med-bar-wrap">
-          <div class="med-bar-label"><span>State: €20,377</span><span>14 Rx</span></div>
+          <div class="med-bar-label"><span><span data-i18n="lbl_state">State</span>: €20,377</span><span>14 Rx</span></div>
           <div class="med-bar"><div class="med-bar-fill" style="width:96%;--bar-color:#ef4444;"></div></div>
-          <div class="med-bar-label"><span>Patient: €11.86</span><span>~100% covered</span></div>
+          <div class="med-bar-label"><span><span data-i18n="lbl_patient">Patient</span>: €11.86</span><span data-i18n="lbl_covered_approx100">~100% covered</span></div>
         </div>
       </div>
 
@@ -1200,9 +1203,9 @@
           <div class="med-class" data-i18n="med2_class">Vitamin D Analogue · CKD Mineral Bone Disease</div>
         </div>
         <div class="med-bar-wrap">
-          <div class="med-bar-label"><span>State: €530</span><span>13 Rx</span></div>
+          <div class="med-bar-label"><span><span data-i18n="lbl_state">State</span>: €530</span><span>13 Rx</span></div>
           <div class="med-bar"><div class="med-bar-fill" style="width:2.5%;--bar-color:#a855f7;"></div></div>
-          <div class="med-bar-label"><span>Patient: €9.23</span><span>100% covered</span></div>
+          <div class="med-bar-label"><span><span data-i18n="lbl_patient">Patient</span>: €9.23</span><span data-i18n="lbl_covered_100">100% covered</span></div>
         </div>
       </div>
 
@@ -1213,9 +1216,9 @@
           <div class="med-class" data-i18n="med3_class">ACE Inhibitor · Hypertension + Renoprotection</div>
         </div>
         <div class="med-bar-wrap">
-          <div class="med-bar-label"><span>State: €117</span><span>6 Rx</span></div>
+          <div class="med-bar-label"><span><span data-i18n="lbl_state">State</span>: €117</span><span>6 Rx</span></div>
           <div class="med-bar"><div class="med-bar-fill" style="width:0.6%;--bar-color:#00d4ff;"></div></div>
-          <div class="med-bar-label"><span>Patient: €40.78</span><span>75% covered</span></div>
+          <div class="med-bar-label"><span><span data-i18n="lbl_patient">Patient</span>: €40.78</span><span data-i18n="lbl_covered_75">75% covered</span></div>
         </div>
       </div>
 
@@ -1226,9 +1229,9 @@
           <div class="med-class" data-i18n="med4_class">Phosphate Binder · CKD-MBD (added 2015)</div>
         </div>
         <div class="med-bar-wrap">
-          <div class="med-bar-label"><span>State: €67</span><span>2 Rx</span></div>
+          <div class="med-bar-label"><span><span data-i18n="lbl_state">State</span>: €67</span><span>2 Rx</span></div>
           <div class="med-bar"><div class="med-bar-fill" style="width:0.3%;--bar-color:#06d6a0;"></div></div>
-          <div class="med-bar-label"><span>Patient: €1.42</span><span>100% covered</span></div>
+          <div class="med-bar-label"><span><span data-i18n="lbl_patient">Patient</span>: €1.42</span><span data-i18n="lbl_covered_100">100% covered</span></div>
         </div>
       </div>
 
@@ -1239,9 +1242,9 @@
           <div class="med-class" data-i18n="med5_class">Central Antihypertensive · BP Control</div>
         </div>
         <div class="med-bar-wrap">
-          <div class="med-bar-label"><span>State: €60</span><span>2 Rx</span></div>
+          <div class="med-bar-label"><span><span data-i18n="lbl_state">State</span>: €60</span><span>2 Rx</span></div>
           <div class="med-bar"><div class="med-bar-fill" style="width:0.3%;--bar-color:#ffd166;"></div></div>
-          <div class="med-bar-label"><span>Patient: €23.22</span><span>75% covered</span></div>
+          <div class="med-bar-label"><span><span data-i18n="lbl_patient">Patient</span>: €23.22</span><span data-i18n="lbl_covered_75">75% covered</span></div>
         </div>
       </div>
 
@@ -1252,9 +1255,9 @@
           <div class="med-class" data-i18n="med6_class">Calcium Channel Blocker · Antihypertensive</div>
         </div>
         <div class="med-bar-wrap">
-          <div class="med-bar-label"><span>State: €39</span><span>3 Rx</span></div>
+          <div class="med-bar-label"><span><span data-i18n="lbl_state">State</span>: €39</span><span>3 Rx</span></div>
           <div class="med-bar"><div class="med-bar-fill" style="width:0.2%;--bar-color:#f97316;"></div></div>
-          <div class="med-bar-label"><span>Patient: €36.06</span><span>75% covered</span></div>
+          <div class="med-bar-label"><span><span data-i18n="lbl_patient">Patient</span>: €36.06</span><span data-i18n="lbl_covered_75">75% covered</span></div>
         </div>
       </div>
 
@@ -1265,9 +1268,9 @@
           <div class="med-class" data-i18n="med7_class">Alpha Blocker · Antihypertensive</div>
         </div>
         <div class="med-bar-wrap">
-          <div class="med-bar-label"><span>State: €38</span><span>3 Rx</span></div>
+          <div class="med-bar-label"><span><span data-i18n="lbl_state">State</span>: €38</span><span>3 Rx</span></div>
           <div class="med-bar"><div class="med-bar-fill" style="width:0.2%;--bar-color:#3b82f6;"></div></div>
-          <div class="med-bar-label"><span>Patient: €27.00</span><span>75% covered</span></div>
+          <div class="med-bar-label"><span><span data-i18n="lbl_patient">Patient</span>: €27.00</span><span data-i18n="lbl_covered_75">75% covered</span></div>
         </div>
       </div>
 
@@ -1566,6 +1569,54 @@ en: {
   footer1: 'PATIENT P-355 · ANONYMISED · MI REGISTRY LATVIA 2014–2017',
   footer2: 'Generated from: Anonimyzed Patient data EN MI_2014-2017 A2.xlsx + ClassifiersA2.xlsx',
   footer3: 'CONFIDENTIAL — EDUCATIONAL USE ONLY',
+  /* header tags */
+  tag_i251: 'I251 · Atherosclerotic Heart Disease',
+  tag_i120: 'I120 · Hypertensive Renal Disease',
+  tag_n185: 'N185 · CKD Stage 5',
+  tag_i229: 'I229 · Subsequent MI · 2015',
+  tag_z491: 'Z491 · Haemodialysis',
+  /* timeline badges */
+  badge_i500_hf: 'I500 Heart Failure',
+  badge_n180_ckd: 'N180 CKD',
+  badge_z491_hd: 'Z491 HD Start',
+  badge_i10_htn: 'I10 Hypertension',
+  badge_4_antihtn: '4 antihypertensives',
+  badge_i743_thromb: 'I743 Arterial Thrombosis',
+  badge_i709_athero: 'I709 Atherosclerosis',
+  badge_11days: '11 days inpatient',
+  badge_162visits: '162 visits',
+  badge_0hosp: '0 hospitalisations',
+  badge_hd_maint: 'HD maintenance',
+  badge_i229_mi: 'I229 Subsequent MI',
+  badge_i255_ihd: 'I255 Chronic IHD',
+  badge_v03_added: 'V03AE07 added',
+  badge_176visits: '176 visits (peak)',
+  badge_angio: 'Angiography done',
+  badge_i480_af: 'I480 AF new',
+  badge_6hosp: '6 hospitalisations',
+  badge_e211_hpt: 'E211 Hyperparathyroid',
+  badge_z955_stent: 'Z955 Stent',
+  badge_i251_cod: 'I251 Cause of Death',
+  badge_age57: 'Age 57',
+  badge_4yr: '4yr observation',
+  badge_d649: 'D649 Anaemia',
+  badge_k317: 'K317 Gastric ulcer',
+  /* hosp table primary diagnoses */
+  dx_i110: 'Hypertensive heart disease with heart failure',
+  dx_i10_htn: 'Essential (primary) hypertension',
+  dx_i120_renal: 'Hypertensive renal disease with renal failure',
+  dx_i743_embol: 'Embolism &amp; thrombosis — lower extremity arteries',
+  dx_i229_mi: 'Subsequent Myocardial Infarction',
+  /* severity labels */
+  sev_high: 'High',
+  sev_moderate: 'Moderate',
+  sev_critical: 'Critical',
+  /* med bar labels */
+  lbl_state: 'State',
+  lbl_patient: 'Patient',
+  lbl_covered_approx100: '~100% covered',
+  lbl_covered_100: '100% covered',
+  lbl_covered_75: '75% covered',
 },
 lv: {
   header_title: 'Klīniskais pacienta panelis &mdash; MI reģistrs 2014–2017',
@@ -1681,6 +1732,54 @@ lv: {
   footer1: 'PACIENTS P-355 · ANONIMIZĒTS · MI REĢISTRS LATVIJA 2014–2017',
   footer2: 'Ģenerēts no: Anonimyzed Patient data EN MI_2014-2017 A2.xlsx + ClassifiersA2.xlsx',
   footer3: 'KONFIDENCIĀLI — TIKAI IZGLĪTĪBAS MĒRĶIEM',
+  /* header tags */
+  tag_i251: 'I251 · Aterosklerozes sirds slimība',
+  tag_i120: 'I120 · Hipertensīva nieru slimība',
+  tag_n185: 'N185 · HNS 5. stadija',
+  tag_i229: 'I229 · Atkārtots MI · 2015',
+  tag_z491: 'Z491 · Hemodialīze',
+  /* timeline badges */
+  badge_i500_hf: 'I500 Sirds mazspēja',
+  badge_n180_ckd: 'N180 HNS',
+  badge_z491_hd: 'Z491 HD sākums',
+  badge_i10_htn: 'I10 Hipertensija',
+  badge_4_antihtn: '4 antihipertensīvie',
+  badge_i743_thromb: 'I743 Arteriāla tromboze',
+  badge_i709_athero: 'I709 Ateroskleroze',
+  badge_11days: '11 dienas stacionārā',
+  badge_162visits: '162 vizītes',
+  badge_0hosp: '0 hospitalizācijas',
+  badge_hd_maint: 'HD uzturēšana',
+  badge_i229_mi: 'I229 Atkārtots MI',
+  badge_i255_ihd: 'I255 Hroniska IŠS',
+  badge_v03_added: 'V03AE07 pievienots',
+  badge_176visits: '176 vizītes (maks.)',
+  badge_angio: 'Angiogrāfija veikta',
+  badge_i480_af: 'I480 PM jauns',
+  badge_6hosp: '6 hospitalizācijas',
+  badge_e211_hpt: 'E211 Hiperparatireoīdisms',
+  badge_z955_stent: 'Z955 Stents',
+  badge_i251_cod: 'I251 Nāves cēlonis',
+  badge_age57: 'Vecums 57',
+  badge_4yr: '4g. novērošana',
+  badge_d649: 'D649 Anēmija',
+  badge_k317: 'K317 Kuņģa čūla',
+  /* hosp table primary diagnoses */
+  dx_i110: 'Hipertensīva sirds slimība ar sirds mazspēju',
+  dx_i10_htn: 'Būtiska (primāra) hipertensija',
+  dx_i120_renal: 'Hipertensīva nieru slimība ar nieru mazspēju',
+  dx_i743_embol: 'Embolija un tromboze — apakšējo ekstremitāšu artērijas',
+  dx_i229_mi: 'Atkārtots miokarda infarkts',
+  /* severity labels */
+  sev_high: 'Augsts',
+  sev_moderate: 'Vidējs',
+  sev_critical: 'Kritisks',
+  /* med bar labels */
+  lbl_state: 'Valsts',
+  lbl_patient: 'Pacients',
+  lbl_covered_approx100: '~100% segts',
+  lbl_covered_100: '100% segts',
+  lbl_covered_75: '75% segts',
 }
 };
 
@@ -1713,6 +1812,9 @@ function applyLanguage() {
       el.innerHTML = T[currentLang][key];
     }
   });
+  buildChronoVisual();
+  buildGanttChart();
+  rebuildCharts();
 }
 
 // ======= COLLAPSIBLE SECTIONS =======
@@ -1865,165 +1967,191 @@ function initScrollReveal() {
 
 // ======= CHARTS =======
 
-// 1. Visits by Year
-new Chart(document.getElementById('visitsChart'), {
-  type: 'bar',
-  data: {
-    labels: ['2013','2014','2015','2016','2017'],
-    datasets: [{
-      label: 'Outpatient Visits',
-      data: [102,162,176,155,29],
-      backgroundColor: ['rgba(168,85,247,0.6)','rgba(168,85,247,0.6)','rgba(168,85,247,0.8)','rgba(168,85,247,0.6)','rgba(168,85,247,0.3)'],
-      borderColor: '#a855f7',
-      borderWidth: 1,
-    }]
+const chartLabels = {
+  en: {
+    outpatient: 'Outpatient Visits',
+    hosp: 'Hospitalisations',
+    otherDrugs: 'Other drugs (total)',
+    spec: ['Nephrology (HD)', 'Lab physician', 'GP', 'Other']
   },
-  options: {
-    responsive: true, maintainAspectRatio: false,
-    plugins: { legend: { display: false } },
-    scales: {
-      x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', font: { family: 'IBM Plex Mono', size: 11 } } },
-      y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', font: { family: 'IBM Plex Mono', size: 10 } } }
-    }
+  lv: {
+    outpatient: 'Ambulatorās vizītes',
+    hosp: 'Hospitalizācijas',
+    otherDrugs: 'Pārējās zāles (kopā)',
+    spec: ['Nefroloģija (HD)', 'Lab. ārsts', 'ĢĀ', 'Citi']
   }
-});
+};
 
-// 2. Specialty distribution (doughnut)
-new Chart(document.getElementById('specChart'), {
-  type: 'doughnut',
-  data: {
-    labels: ['Nephrology (HD)', 'Lab physician', 'GP', 'Other'],
-    datasets: [{
-      data: [586, 15, 15, 8],
-      backgroundColor: ['rgba(0,212,255,0.7)','rgba(168,85,247,0.7)','rgba(6,214,160,0.7)','rgba(255,209,102,0.7)'],
-      borderColor: '#111827',
-      borderWidth: 3,
-      hoverOffset: 8
-    }]
-  },
-  options: {
-    responsive: true, maintainAspectRatio: false,
-    cutout: '65%',
-    plugins: {
-      legend: {
-        position: 'bottom',
-        labels: { color: '#94a3b8', font: { family: 'IBM Plex Sans', size: 11 }, padding: 12, boxWidth: 10 }
+let chartInstances = {};
+
+function rebuildCharts() {
+  const lang = currentLang || 'en';
+  const lbl = chartLabels[lang] || chartLabels.en;
+
+  // Destroy existing instances
+  Object.values(chartInstances).forEach(c => { try { c.destroy(); } catch(e){} });
+  chartInstances = {};
+
+  // 1. Visits by Year
+  chartInstances.visits = new Chart(document.getElementById('visitsChart'), {
+    type: 'bar',
+    data: {
+      labels: ['2013','2014','2015','2016','2017'],
+      datasets: [{
+        label: lbl.outpatient,
+        data: [102,162,176,155,29],
+        backgroundColor: ['rgba(168,85,247,0.6)','rgba(168,85,247,0.6)','rgba(168,85,247,0.8)','rgba(168,85,247,0.6)','rgba(168,85,247,0.3)'],
+        borderColor: '#a855f7',
+        borderWidth: 1,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', font: { family: 'IBM Plex Mono', size: 11 } } },
+        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', font: { family: 'IBM Plex Mono', size: 10 } } }
       }
     }
-  }
-});
+  });
 
-// 3. Hospitalisations per year
-new Chart(document.getElementById('hospChart'), {
-  type: 'bar',
-  data: {
-    labels: ['2013','2014','2015','2016','2017'],
-    datasets: [{
-      label: 'Hospitalisations',
-      data: [5, 0, 1, 6, 0],
-      backgroundColor: (ctx) => {
-        const v = ctx.raw;
-        if (v >= 5) return 'rgba(239,68,68,0.7)';
-        if (v >= 1) return 'rgba(249,115,22,0.7)';
-        return 'rgba(34,197,94,0.3)';
-      },
-      borderColor: (ctx) => {
-        const v = ctx.raw;
-        if (v >= 5) return '#ef4444';
-        if (v >= 1) return '#f97316';
-        return '#22c55e';
-      },
-      borderWidth: 1
-    }]
-  },
-  options: {
-    responsive: true, maintainAspectRatio: false,
-    plugins: { legend: { display: false } },
-    scales: {
-      x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', font: { family: 'IBM Plex Mono', size: 11 } } },
-      y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', font: { family: 'IBM Plex Mono', size: 10 }, stepSize: 1 }, min: 0, max: 7 }
-    }
-  }
-});
-
-// 4. Drug cost pie
-new Chart(document.getElementById('medCostChart'), {
-  type: 'doughnut',
-  data: {
-    labels: ['Darbepoetin alfa', 'Calcitriol', 'Fosinopril', 'Calcium acetate', 'Moxonidine', 'Lercanidipine', 'Doxazosin'],
-    datasets: [{
-      data: [20377, 530, 117, 67, 60, 39, 38],
-      backgroundColor: [
-        'rgba(239,68,68,0.75)',
-        'rgba(168,85,247,0.75)',
-        'rgba(0,212,255,0.75)',
-        'rgba(6,214,160,0.75)',
-        'rgba(255,209,102,0.75)',
-        'rgba(249,115,22,0.75)',
-        'rgba(59,130,246,0.75)'
-      ],
-      borderColor: '#111827',
-      borderWidth: 3,
-      hoverOffset: 10
-    }]
-  },
-  options: {
-    responsive: true, maintainAspectRatio: false,
-    cutout: '55%',
-    plugins: {
-      legend: {
-        position: 'bottom',
-        labels: { color: '#94a3b8', font: { family: 'IBM Plex Sans', size: 10 }, padding: 8, boxWidth: 10 }
-      },
-      tooltip: {
-        callbacks: {
-          label: (ctx) => ` €${ctx.raw.toLocaleString()} (${((ctx.raw/21228)*100).toFixed(1)}%)`
+  // 2. Specialty distribution (doughnut)
+  chartInstances.spec = new Chart(document.getElementById('specChart'), {
+    type: 'doughnut',
+    data: {
+      labels: lbl.spec,
+      datasets: [{
+        data: [586, 15, 15, 8],
+        backgroundColor: ['rgba(0,212,255,0.7)','rgba(168,85,247,0.7)','rgba(6,214,160,0.7)','rgba(255,209,102,0.7)'],
+        borderColor: '#111827',
+        borderWidth: 3,
+        hoverOffset: 8
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '65%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { color: '#94a3b8', font: { family: 'IBM Plex Sans', size: 11 }, padding: 12, boxWidth: 10 }
         }
       }
     }
-  }
-});
+  });
 
-// 5. Rx over time (line)
-new Chart(document.getElementById('rxTimeChart'), {
-  type: 'line',
-  data: {
-    labels: ['Mar-13','Jul-13','Oct-13','Jan-14','May-14','Sep-14','Dec-14','Mar-15','May-15','Jun-15','Aug-15','Sep-15','Nov-15','Jan-16','Feb-16','May-16','Sep-16'],
-    datasets: [
-      {
-        label: 'Darbepoetin alfa',
-        data: [1336,1336,1336,1752,1752,1336,1336,1336,1336,null,null,1336,1336,null,1752,1752,1336],
-        borderColor: '#ef4444',
-        backgroundColor: 'rgba(239,68,68,0.1)',
-        tension: 0.4,
-        fill: true,
-        pointRadius: 3
-      },
-      {
-        label: 'Other drugs (total)',
-        data: [41,43,98,null,41,41,41,41,40,16,12,74,74,35,41,41,null],
-        borderColor: '#a855f7',
-        backgroundColor: 'transparent',
-        tension: 0.4,
-        borderDash: [4,3],
-        pointRadius: 2
-      }
-    ]
-  },
-  options: {
-    responsive: true, maintainAspectRatio: false,
-    plugins: {
-      legend: { labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 10 } }
+  // 3. Hospitalisations per year
+  chartInstances.hosp = new Chart(document.getElementById('hospChart'), {
+    type: 'bar',
+    data: {
+      labels: ['2013','2014','2015','2016','2017'],
+      datasets: [{
+        label: lbl.hosp,
+        data: [5, 0, 1, 6, 0],
+        backgroundColor: (ctx) => {
+          const v = ctx.raw;
+          if (v >= 5) return 'rgba(239,68,68,0.7)';
+          if (v >= 1) return 'rgba(249,115,22,0.7)';
+          return 'rgba(34,197,94,0.3)';
+        },
+        borderColor: (ctx) => {
+          const v = ctx.raw;
+          if (v >= 5) return '#ef4444';
+          if (v >= 1) return '#f97316';
+          return '#22c55e';
+        },
+        borderWidth: 1
+      }]
     },
-    scales: {
-      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { size: 9 }, maxRotation: 45 } },
-      y: {
-        grid: { color: 'rgba(255,255,255,0.04)' },
-        ticks: { color: '#64748b', font: { size: 9 }, callback: v => '€'+v }
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', font: { family: 'IBM Plex Mono', size: 11 } } },
+        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', font: { family: 'IBM Plex Mono', size: 10 }, stepSize: 1 }, min: 0, max: 7 }
       }
     }
-  }
-});
+  });
+
+  // 4. Drug cost pie
+  chartInstances.medCost = new Chart(document.getElementById('medCostChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Darbepoetin alfa', 'Calcitriol', 'Fosinopril', 'Calcium acetate', 'Moxonidine', 'Lercanidipine', 'Doxazosin'],
+      datasets: [{
+        data: [20377, 530, 117, 67, 60, 39, 38],
+        backgroundColor: [
+          'rgba(239,68,68,0.75)',
+          'rgba(168,85,247,0.75)',
+          'rgba(0,212,255,0.75)',
+          'rgba(6,214,160,0.75)',
+          'rgba(255,209,102,0.75)',
+          'rgba(249,115,22,0.75)',
+          'rgba(59,130,246,0.75)'
+        ],
+        borderColor: '#111827',
+        borderWidth: 3,
+        hoverOffset: 10
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '55%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { color: '#94a3b8', font: { family: 'IBM Plex Sans', size: 10 }, padding: 8, boxWidth: 10 }
+        },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => ` €${ctx.raw.toLocaleString()} (${((ctx.raw/21228)*100).toFixed(1)}%)`
+          }
+        }
+      }
+    }
+  });
+
+  // 5. Rx over time (line)
+  chartInstances.rxTime = new Chart(document.getElementById('rxTimeChart'), {
+    type: 'line',
+    data: {
+      labels: ['Mar-13','Jul-13','Oct-13','Jan-14','May-14','Sep-14','Dec-14','Mar-15','May-15','Jun-15','Aug-15','Sep-15','Nov-15','Jan-16','Feb-16','May-16','Sep-16'],
+      datasets: [
+        {
+          label: 'Darbepoetin alfa',
+          data: [1336,1336,1336,1752,1752,1336,1336,1336,1336,null,null,1336,1336,null,1752,1752,1336],
+          borderColor: '#ef4444',
+          backgroundColor: 'rgba(239,68,68,0.1)',
+          tension: 0.4,
+          fill: true,
+          pointRadius: 3
+        },
+        {
+          label: lbl.otherDrugs,
+          data: [41,43,98,null,41,41,41,41,40,16,12,74,74,35,41,41,null],
+          borderColor: '#a855f7',
+          backgroundColor: 'transparent',
+          tension: 0.4,
+          borderDash: [4,3],
+          pointRadius: 2
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 10 } }
+      },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { size: 9 }, maxRotation: 45 } },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          ticks: { color: '#64748b', font: { size: 9 }, callback: v => '€'+v }
+        }
+      }
+    }
+  });
+}
 
 // ======= INIT ON LOAD =======
 window.addEventListener('load', () => {
@@ -2034,12 +2162,8 @@ window.addEventListener('load', () => {
     setTimeout(() => { el.style.width = w; }, 300 + i * 80);
   });
 
-  // Apply saved language
+  // Apply saved language (also rebuilds chrono, Gantt, and charts)
   applyLanguage();
-
-  // Build chronological visual
-  buildChronoVisual();
-  buildGanttChart();
 
   // Animated counters
   animateCounters();
