@@ -1,0 +1,2063 @@
+<!DOCTYPE html>
+<html lang="en" id="htmlRoot">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Patient P-355 — Clinical Dashboard v2</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e2d45;
+    --accent: #00d4ff;
+    --accent2: #ff6b6b;
+    --accent3: #ffd166;
+    --accent4: #06d6a0;
+    --text: #e2e8f0;
+    --text-dim: #64748b;
+    --text-muted: #94a3b8;
+    --red: #ef4444;
+    --orange: #f97316;
+    --yellow: #eab308;
+    --green: #22c55e;
+    --blue: #3b82f6;
+    --purple: #a855f7;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,212,255,0.015) 2px, rgba(0,212,255,0.015) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #0d1b2e 0%, #1a0a2e 50%, #0a1628 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), var(--purple), var(--accent2), transparent);
+  }
+
+  .header-inner {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 28px 40px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 40px;
+  }
+
+  .patient-id-badge {
+    background: linear-gradient(135deg, var(--accent), #0077ff);
+    color: #000;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1.6rem;
+    font-weight: 600;
+    padding: 12px 24px;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    letter-spacing: 2px;
+  }
+
+  .patient-meta h1 {
+    font-size: 1.1rem;
+    font-weight: 300;
+    color: var(--text-dim);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .patient-meta h2 {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.1;
+  }
+
+  .patient-meta h2 span {
+    color: var(--accent2);
+  }
+
+  .status-deceased {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .badge-deceased {
+    background: rgba(239,68,68,0.15);
+    border: 1px solid var(--red);
+    color: var(--red);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 4px 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .death-info {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    text-align: right;
+    line-height: 1.6;
+  }
+
+  .main-content {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 32px 40px;
+  }
+
+  /* KPI ROW */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px 16px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--kpi-color, var(--accent));
+  }
+
+  .kpi-card:hover { border-color: var(--accent); }
+
+  .kpi-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+  }
+
+  .kpi-value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 2.2rem;
+    font-weight: 600;
+    color: var(--kpi-color, var(--accent));
+    line-height: 1;
+  }
+
+  .kpi-sub {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-top: 6px;
+    line-height: 1.3;
+  }
+
+  /* GRID LAYOUT */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+  .grid-main { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 24px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 24px;
+    position: relative;
+  }
+
+  .card-title {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .card-title .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    flex-shrink: 0;
+  }
+
+  /* TIMELINE */
+  .timeline {
+    position: relative;
+    padding-left: 28px;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 8px; top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg, var(--accent) 0%, var(--purple) 40%, var(--accent2) 80%, var(--red) 100%);
+  }
+
+  .timeline-item {
+    position: relative;
+    margin-bottom: 20px;
+    padding: 14px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--item-color, var(--accent));
+    transition: all 0.2s;
+  }
+
+  .timeline-item:hover {
+    border-color: var(--item-color, var(--accent));
+    background: rgba(255,255,255,0.02);
+    transform: translateX(3px);
+  }
+
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -22px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--item-color, var(--accent));
+    box-shadow: 0 0 10px var(--item-color, var(--accent));
+    border: 2px solid var(--bg);
+  }
+
+  .timeline-date {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--item-color, var(--accent));
+    font-weight: 600;
+    margin-bottom: 4px;
+    letter-spacing: 1px;
+  }
+
+  .timeline-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .timeline-details {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .timeline-badge {
+    display: inline-block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    padding: 2px 8px;
+    margin-top: 4px;
+    margin-right: 4px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+
+  .timeline-badge.highlight {
+    background: rgba(0,212,255,0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* HOSPITALIZATION TABLE */
+  .hosp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+
+  .hosp-table th {
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-weight: 600;
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
+  .hosp-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(30,45,69,0.5);
+    color: var(--text-muted);
+    vertical-align: top;
+  }
+
+  .hosp-table tr:hover td {
+    background: rgba(0,212,255,0.03);
+    color: var(--text);
+  }
+
+  .hosp-table .code-cell {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--accent);
+  }
+
+  .hosp-table .days-cell {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+    color: var(--accent3);
+  }
+
+  .severity-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  /* MEDS */
+  .med-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .med-row:last-child { border-bottom: none; }
+
+  .med-atc {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent);
+    min-width: 80px;
+    background: rgba(0,212,255,0.08);
+    padding: 4px 8px;
+    text-align: center;
+  }
+
+  .med-name {
+    flex: 1;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+    text-transform: capitalize;
+  }
+
+  .med-class {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .med-bar-wrap {
+    flex: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .med-bar-label {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .med-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 0;
+    overflow: hidden;
+  }
+
+  .med-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--bar-color, var(--accent)), rgba(255,255,255,0.3));
+    transition: width 1s ease;
+  }
+
+  /* STORY */
+  .story-block {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    padding: 20px 24px;
+    margin-bottom: 16px;
+  }
+
+  .story-block h3 {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  .story-block p {
+    font-size: 0.9rem;
+    line-height: 1.8;
+    color: var(--text-muted);
+  }
+
+  .story-block p strong {
+    color: var(--text);
+  }
+
+  .warning-block {
+    border-left-color: var(--accent2);
+  }
+
+  .warning-block h3 { color: var(--accent2); }
+
+  .info-block {
+    border-left-color: var(--accent3);
+  }
+
+  .info-block h3 { color: var(--accent3); }
+
+  /* CHART containers */
+  .chart-wrap {
+    position: relative;
+    height: 220px;
+  }
+
+  .chart-wrap-sm {
+    position: relative;
+    height: 180px;
+  }
+
+  /* ASSESSMENT */
+  .assessment-item {
+    display: flex;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    align-items: flex-start;
+  }
+
+  .assessment-item:last-child { border-bottom: none; }
+
+  .assessment-icon {
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .assessment-text h4 {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .assessment-text p {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* FOOTER */
+  .footer {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 16px 40px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--border);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+  }
+
+  /* ANIMATIONS */
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 8px var(--red); }
+    50% { box-shadow: 0 0 20px var(--red), 0 0 40px rgba(239,68,68,0.3); }
+  }
+
+  .badge-deceased { animation: pulse-glow 2s infinite; }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .kpi-card, .card, .timeline-item {
+    animation: fadeInUp 0.5s ease both;
+  }
+
+  .section-divider {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 32px 0 24px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .section-divider::before, .section-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border));
+  }
+
+  .section-divider::before {
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+
+  .tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.68rem;
+    padding: 2px 8px;
+    background: rgba(0,212,255,0.08);
+    border: 1px solid rgba(0,212,255,0.2);
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+
+  .tag.red { background: rgba(239,68,68,0.08); border-color: rgba(239,68,68,0.3); color: var(--red); }
+  .tag.yellow { background: rgba(234,179,8,0.08); border-color: rgba(234,179,8,0.3); color: var(--yellow); }
+  .tag.green { background: rgba(34,197,94,0.08); border-color: rgba(34,197,94,0.3); color: var(--green); }
+  .tag.purple { background: rgba(168,85,247,0.08); border-color: rgba(168,85,247,0.3); color: var(--purple); }
+
+  canvas { display: block; }
+
+  /* LANGUAGE TOGGLE */
+  .lang-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    cursor: pointer;
+    user-select: none;
+    margin-bottom: 10px;
+  }
+
+  .lang-toggle .lang-label {
+    font-weight: 600;
+    letter-spacing: 1px;
+    transition: color 0.3s;
+  }
+
+  .lang-toggle .lang-label.active {
+    color: var(--accent);
+  }
+
+  .lang-switch {
+    position: relative;
+    width: 44px;
+    height: 22px;
+    background: var(--border);
+    border-radius: 11px;
+    transition: background 0.3s;
+    border: 1px solid rgba(0,212,255,0.2);
+  }
+
+  .lang-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    transition: transform 0.3s;
+    box-shadow: 0 0 8px rgba(0,212,255,0.4);
+  }
+
+  .lang-toggle.lv .lang-switch::after {
+    transform: translateX(22px);
+  }
+
+  .lang-toggle.lv .lang-switch {
+    background: rgba(0,212,255,0.15);
+  }
+
+  /* CHRONOLOGICAL VISUAL */
+  .chrono-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 24px;
+    margin-bottom: 24px;
+    overflow-x: auto;
+  }
+
+  .chrono-visual {
+    position: relative;
+    min-width: 1000px;
+    padding: 0 20px;
+  }
+
+  .chrono-axis {
+    position: relative;
+    height: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--purple), var(--accent2), var(--red));
+    border-radius: 2px;
+    margin: 60px 0 20px;
+  }
+
+  .chrono-year-label {
+    position: absolute;
+    top: 12px;
+    transform: translateX(-50%);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  .chrono-year-tick {
+    position: absolute;
+    top: -4px;
+    width: 2px;
+    height: 12px;
+    background: var(--text-dim);
+    transform: translateX(-50%);
+  }
+
+  .chrono-event {
+    position: absolute;
+    top: -8px;
+    transform: translateX(-50%);
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid var(--bg);
+    cursor: pointer;
+    transition: all 0.2s;
+    z-index: 2;
+  }
+
+  .chrono-event:hover {
+    transform: translateX(-50%) scale(1.5);
+    z-index: 10;
+  }
+
+  .chrono-event.critical {
+    width: 20px;
+    height: 20px;
+    top: -10px;
+    animation: pulse-glow-event 2s infinite;
+  }
+
+  @keyframes pulse-glow-event {
+    0%, 100% { box-shadow: 0 0 6px currentColor; }
+    50% { box-shadow: 0 0 16px currentColor, 0 0 30px currentColor; }
+  }
+
+  .chrono-tooltip {
+    position: absolute;
+    bottom: calc(100% + 14px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 10px 14px;
+    font-size: 0.75rem;
+    color: var(--text);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 100;
+    max-width: 300px;
+    white-space: normal;
+    line-height: 1.4;
+  }
+
+  .chrono-tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 6px solid transparent;
+    border-top-color: var(--border);
+  }
+
+  .chrono-event:hover .chrono-tooltip {
+    opacity: 1;
+  }
+
+  /* GANTT MEDICATION BARS */
+  .gantt-container {
+    position: relative;
+    min-width: 1000px;
+    padding: 0 20px;
+    margin-top: 8px;
+  }
+
+  .gantt-row {
+    display: flex;
+    align-items: center;
+    height: 28px;
+    margin-bottom: 4px;
+  }
+
+  .gantt-label {
+    width: 140px;
+    flex-shrink: 0;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-align: right;
+    padding-right: 12px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .gantt-track {
+    flex: 1;
+    position: relative;
+    height: 14px;
+    background: rgba(255,255,255,0.02);
+    border-radius: 2px;
+  }
+
+  .gantt-bar {
+    position: absolute;
+    top: 1px;
+    height: 12px;
+    border-radius: 2px;
+    opacity: 0.8;
+    transition: opacity 0.2s, height 0.2s, top 0.2s;
+    cursor: pointer;
+  }
+
+  .gantt-bar:hover {
+    opacity: 1;
+    height: 14px;
+    top: 0;
+  }
+
+  /* COLLAPSIBLE SECTIONS */
+  .section-divider {
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+
+  .section-divider:hover {
+    color: var(--accent);
+  }
+
+  .section-divider .collapse-icon {
+    font-size: 0.65rem;
+    transition: transform 0.3s;
+    display: inline-block;
+    margin-left: 8px;
+    color: var(--accent);
+  }
+
+  .section-divider.collapsed .collapse-icon {
+    transform: rotate(-90deg);
+  }
+
+  .collapsible-content {
+    max-height: 5000px;
+    overflow: hidden;
+    transition: max-height 0.5s ease, opacity 0.3s ease;
+    opacity: 1;
+  }
+
+  .collapsible-content.collapsed {
+    max-height: 0;
+    opacity: 0;
+  }
+
+  /* SCROLL REVEAL */
+  .reveal-on-scroll {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+
+  .reveal-on-scroll.revealed {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* AI SECTION */
+  .ai-block {
+    border-left-color: var(--blue);
+  }
+
+  .ai-block h3 { color: var(--blue); }
+
+  .ai-agree {
+    border-left-color: var(--green);
+  }
+
+  .ai-agree h3 { color: var(--green); }
+
+  .ai-disagree {
+    border-left-color: var(--orange);
+  }
+
+  .ai-disagree h3 { color: var(--orange); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-inner">
+    <div class="patient-id-badge">P-355</div>
+    <div class="patient-meta">
+      <h1 data-i18n="header_title">Clinical Patient Dashboard &mdash; MI Registry 2014–2017</h1>
+      <h2><span data-i18n="header_subtitle">Female, Age 57</span> &nbsp;·&nbsp; <span data-i18n="header_condition">End-Stage Renal Disease on Haemodialysis</span></h2>
+      <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;">
+        <span class="tag red">I251 · Atherosclerotic Heart Disease</span>
+        <span class="tag">I120 · Hypertensive Renal Disease</span>
+        <span class="tag purple">N185 · CKD Stage 5</span>
+        <span class="tag yellow">I229 · Subsequent MI · 2015</span>
+        <span class="tag">Z491 · Haemodialysis</span>
+      </div>
+    </div>
+    <div class="status-deceased">
+      <div class="lang-toggle" id="langToggle" onclick="toggleLanguage()">
+        <span class="lang-label active" id="langEN">EN</span>
+        <div class="lang-switch"></div>
+        <span class="lang-label" id="langLV">LV</span>
+      </div>
+      <div class="badge-deceased"><span data-i18n="deceased">&#9632; DECEASED</span></div>
+      <div class="death-info">
+        <span data-i18n="death_date">Death date: 27.03.2017</span><br>
+        <span data-i18n="death_cause">Cause: I251</span><br>
+        <span data-i18n="death_diag">Atherosclerotic Heart Disease</span><br>
+        <span data-i18n="death_obs">Observation: 2013–2017</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main-content">
+
+  <!-- KPI ROW -->
+  <div class="kpi-row">
+    <div class="kpi-card reveal-on-scroll" style="--kpi-color:#00d4ff;">
+      <div class="kpi-label" data-i18n="kpi_episodes">Total Episodes</div>
+      <div class="kpi-value" data-count="679">679</div>
+      <div class="kpi-sub" data-i18n="kpi_episodes_sub">All contacts 2013–2017<br>#1 of 999 patients</div>
+    </div>
+    <div class="kpi-card reveal-on-scroll" style="--kpi-color:#a855f7;">
+      <div class="kpi-label" data-i18n="kpi_outpatient">Outpatient Visits</div>
+      <div class="kpi-value" data-count="624">624</div>
+      <div class="kpi-sub" data-i18n="kpi_outpatient_sub">94% nephrology<br>~3 dialysis / week</div>
+    </div>
+    <div class="kpi-card reveal-on-scroll" style="--kpi-color:#f97316;">
+      <div class="kpi-label" data-i18n="kpi_hosp">Hospitalisations</div>
+      <div class="kpi-value" data-count="12">12</div>
+      <div class="kpi-sub" data-i18n="kpi_hosp_sub">Total 37 inpatient days<br>6 in 2016 alone</div>
+    </div>
+    <div class="kpi-card reveal-on-scroll" style="--kpi-color:#ffd166;">
+      <div class="kpi-label" data-i18n="kpi_rx">Rx Prescriptions</div>
+      <div class="kpi-value" data-count="43">43</div>
+      <div class="kpi-sub" data-i18n="kpi_rx_sub">7 unique drugs<br>2013–2016</div>
+    </div>
+    <div class="kpi-card reveal-on-scroll" style="--kpi-color:#ef4444;">
+      <div class="kpi-label" data-i18n="kpi_cost">State Drug Cost</div>
+      <div class="kpi-value" style="font-size:1.6rem;" data-count="21229" data-prefix="€" data-format="currency">€21,229</div>
+      <div class="kpi-sub" data-i18n="kpi_cost_sub">99.3% reimbursed<br>patient paid: €150</div>
+    </div>
+    <div class="kpi-card reveal-on-scroll" style="--kpi-color:#06d6a0;">
+      <div class="kpi-label" data-i18n="kpi_period">Observation Period</div>
+      <div class="kpi-value" style="font-size:1.6rem;" data-i18n="kpi_period_val">4 yrs</div>
+      <div class="kpi-sub" data-i18n="kpi_period_sub">Mar 2013 – Mar 2017<br>Died age 57</div>
+    </div>
+  </div>
+
+  <!-- SECTION: CHRONOLOGICAL VISUAL -->
+  <div class="section-divider" data-i18n="sec_chrono" onclick="toggleSection(this)">Chronological Overview — Events & Medications<span class="collapse-icon">&#9660;</span></div>
+  <div class="collapsible-content">
+    <div class="chrono-container reveal-on-scroll">
+      <div class="card-title"><span class="dot"></span><span data-i18n="chrono_title">Interactive Timeline · Mar 2013 – Mar 2017 · Hover for Details</span></div>
+      <div class="chrono-visual" id="chronoVisual"></div>
+      <div class="card-title" style="margin-top:16px;margin-bottom:12px;"><span class="dot" style="background:#ffd166;box-shadow:0 0 8px #ffd166;"></span><span data-i18n="gantt_title">Medication Periods (Gantt)</span></div>
+      <div class="gantt-container" id="ganttContainer"></div>
+    </div>
+  </div>
+
+  <!-- SECTION: TIMELINE + VISITS -->
+  <div class="section-divider" data-i18n="sec_timeline" onclick="toggleSection(this)">Clinical Timeline & Episode Activity<span class="collapse-icon">&#9660;</span></div>
+  <div class="collapsible-content">
+  <div class="grid-main">
+
+    <!-- Timeline -->
+    <div class="card reveal-on-scroll">
+      <div class="card-title"><span class="dot"></span><span data-i18n="card_timeline">Key Clinical Events Timeline</span></div>
+      <div class="timeline">
+
+        <div class="timeline-item" style="--item-color:#f97316;">
+          <div class="timeline-date" data-i18n="tl1_date">MAR 2013 — First Contact</div>
+          <div class="timeline-title" data-i18n="tl1_title">Hypertensive Heart Failure + CKD Diagnosed (Stage 5)</div>
+          <div class="timeline-details" data-i18n="tl1_details">Admitted with I110 (Hypertensive heart disease + heart failure). CKD N180 present. Immediately placed on haemodialysis programme (Z491). First prescriptions: darbepoetin alfa (anaemia) + calcitriol (bone disease).</div>
+          <div style="margin-top:8px;">
+            <span class="timeline-badge highlight">I110</span>
+            <span class="timeline-badge highlight">I500 Heart Failure</span>
+            <span class="timeline-badge">N180 CKD</span>
+            <span class="timeline-badge">Z491 HD Start</span>
+          </div>
+        </div>
+
+        <div class="timeline-item" style="--item-color:#f97316;">
+          <div class="timeline-date" data-i18n="tl2_date">APR–MAY 2013 — Two More Hospitalisations</div>
+          <div class="timeline-title" data-i18n="tl2_title">Uncontrolled Hypertension, Escalating CKD to Stage 5</div>
+          <div class="timeline-details" data-i18n="tl2_details">Three hospitalisations in 10 weeks. Hypertension resistant to treatment. CKD progresses from N180 → N183 → N185 (stage 5). Antihypertensive therapy initiated: moxonidine, lercanidipine, fosinopril, doxazosin.</div>
+          <div style="margin-top:8px;">
+            <span class="timeline-badge">I10 Hypertension</span>
+            <span class="timeline-badge highlight">N183→N185</span>
+            <span class="timeline-badge">4 antihypertensives</span>
+          </div>
+        </div>
+
+        <div class="timeline-item" style="--item-color:#ef4444;">
+          <div class="timeline-date" data-i18n="tl3_date">JUN 2013 — Critical Vascular Event</div>
+          <div class="timeline-title" data-i18n="tl3_title">Arterial Thromboembolism — Lower Extremity (11 days)</div>
+          <div class="timeline-details" data-i18n="tl3_details">Longest single hospitalisation (11 days). I743 — Embolism and thrombosis of arteries of lower extremities, complicated by I709 (atherosclerosis of other arteries). Severe vascular disease indicating systemic atherosclerosis.</div>
+          <div style="margin-top:8px;">
+            <span class="timeline-badge highlight">I743 Arterial Thrombosis</span>
+            <span class="timeline-badge">I709 Atherosclerosis</span>
+            <span class="timeline-badge">11 days inpatient</span>
+          </div>
+        </div>
+
+        <div class="timeline-item" style="--item-color:#a855f7;">
+          <div class="timeline-date" data-i18n="tl4_date">2014 — Stable Dialysis Period</div>
+          <div class="timeline-title" data-i18n="tl4_title">No Hospitalisation · 162 Outpatient Visits (mostly dialysis)</div>
+          <div class="timeline-details" data-i18n="tl4_details">Year of relative stability. No inpatient admissions. Continuous haemodialysis 3×/week at nephrology outpatient facility. Regular darbepoetin alfa and calcitriol prescriptions every ~3 months.</div>
+          <div style="margin-top:8px;">
+            <span class="timeline-badge">162 visits</span>
+            <span class="timeline-badge highlight">0 hospitalisations</span>
+            <span class="timeline-badge">HD maintenance</span>
+          </div>
+        </div>
+
+        <div class="timeline-item" style="--item-color:#ef4444;">
+          <div class="timeline-date" data-i18n="tl5_date">MAR 2015 — Cardiac Event</div>
+          <div class="timeline-title" data-i18n="tl5_title">Subsequent Myocardial Infarction (I229)</div>
+          <div class="timeline-details" data-i18n="tl5_details">Admitted with subsequent MI (I229) — occurs in a patient with prior ischaemic heart disease. Co-diagnoses: I255 (Chronic ischaemic heart disease), I500 (Heart failure), N184 (CKD stage 4 also coded). 2-day hospitalisation. New antihypertensives added post-MI.</div>
+          <div style="margin-top:8px;">
+            <span class="timeline-badge highlight">I229 Subsequent MI</span>
+            <span class="timeline-badge">I255 Chronic IHD</span>
+            <span class="timeline-badge">I500 Heart Failure</span>
+          </div>
+        </div>
+
+        <div class="timeline-item" style="--item-color:#ffd166;">
+          <div class="timeline-date" data-i18n="tl6_date">2015 — Regimen Expanded</div>
+          <div class="timeline-title" data-i18n="tl6_title">Calcium Acetate Added · Phosphate Binder for CKD-MBD</div>
+          <div class="timeline-details" data-i18n="tl6_details">V03AE07 (calcium acetate) added Sept 2015 — phosphate binder confirming progressive CKD-mineral bone disease. 176 outpatient visits (peak year), mostly dialysis + cardiac monitoring (angiography, radiology noted).</div>
+          <div style="margin-top:8px;">
+            <span class="timeline-badge highlight">V03AE07 added</span>
+            <span class="timeline-badge">176 visits (peak)</span>
+            <span class="timeline-badge">Angiography done</span>
+          </div>
+        </div>
+
+        <div class="timeline-item" style="--item-color:#ef4444;">
+          <div class="timeline-date" data-i18n="tl7_date">2016 — Rapid Deterioration (6 hospitalisations)</div>
+          <div class="timeline-title" data-i18n="tl7_title">Frequent Admissions · Atrial Fibrillation · Anaemia · GI Issues</div>
+          <div class="timeline-details" data-i18n="tl7_details">Six hospitalisations in 8 months. Aug 2016: I480 (atrial fibrillation) and I252 (chronic ischaemic HD) appear. D649 (anaemia), E211 (primary hyperparathyroidism), K317–K318 (gastric issues). Z955 (coronary artery stent present). Clinical picture severely deteriorating.</div>
+          <div style="margin-top:8px;">
+            <span class="timeline-badge highlight">I480 AF new</span>
+            <span class="timeline-badge highlight">6 hospitalisations</span>
+            <span class="timeline-badge">E211 Hyperparathyroid</span>
+            <span class="timeline-badge">Z955 Stent</span>
+          </div>
+        </div>
+
+        <div class="timeline-item" style="--item-color:#ef4444;">
+          <div class="timeline-date" data-i18n="tl8_date">27 MAR 2017 — Death</div>
+          <div class="timeline-title" data-i18n="tl8_title">Died from Atherosclerotic Heart Disease (I251)</div>
+          <div class="timeline-details" data-i18n="tl8_details">29 outpatient visits in Jan–Mar 2017 (dialysis continuing until near death). Cause: I251 — Atherosclerotic heart disease of native coronary artery. Final outcome after 4 years of multi-system disease managed at Hospital 2.</div>
+          <div style="margin-top:8px;">
+            <span class="timeline-badge highlight">I251 Cause of Death</span>
+            <span class="timeline-badge">Age 57</span>
+            <span class="timeline-badge">4yr observation</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Right column: charts -->
+    <div style="display:flex;flex-direction:column;gap:24px;">
+
+      <div class="card reveal-on-scroll">
+        <div class="card-title"><span class="dot" style="background:#a855f7;box-shadow:0 0 8px #a855f7;"></span><span data-i18n="chart_visits">Outpatient Visits by Year</span></div>
+        <div class="chart-wrap-sm">
+          <canvas id="visitsChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card reveal-on-scroll">
+        <div class="card-title"><span class="dot" style="background:#ffd166;box-shadow:0 0 8px #ffd166;"></span><span data-i18n="chart_spec">Visit Specialties Distribution</span></div>
+        <div class="chart-wrap" style="height:200px;">
+          <canvas id="specChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card reveal-on-scroll">
+        <div class="card-title"><span class="dot" style="background:#f97316;box-shadow:0 0 8px #f97316;"></span><span data-i18n="chart_hosp">Hospitalisations Per Year</span></div>
+        <div class="chart-wrap-sm">
+          <canvas id="hospChart"></canvas>
+        </div>
+      </div>
+
+    </div>
+  </div>
+  </div><!-- end collapsible-content for timeline -->
+
+  <!-- SECTION: HOSPITALISATIONS TABLE -->
+  <div class="section-divider" data-i18n="sec_hosp" onclick="toggleSection(this)">All Hospitalisations — Decoded<span class="collapse-icon">&#9660;</span></div>
+  <div class="collapsible-content">
+  <div class="card reveal-on-scroll" style="margin-bottom:24px;">
+    <div class="card-title"><span class="dot" style="background:#f97316;box-shadow:0 0 8px #f97316;"></span><span data-i18n="card_hosp_table">Inpatient Admissions · Hospital 2 · All 12 Episodes</span></div>
+    <table class="hosp-table">
+      <thead>
+        <tr>
+          <th data-i18n="th_admission">Admission</th>
+          <th data-i18n="th_discharge">Discharge</th>
+          <th data-i18n="th_days">Days</th>
+          <th data-i18n="th_icd">Main ICD-10</th>
+          <th data-i18n="th_primary">Primary Diagnosis</th>
+          <th data-i18n="th_additional">Additional Diagnoses</th>
+          <th data-i18n="th_severity">Severity</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>2013-03-20</td><td>2013-03-22</td><td class="days-cell">2</td>
+          <td class="code-cell">I110</td>
+          <td>Hypertensive heart disease with heart failure</td>
+          <td><span class="timeline-badge">I500</span><span class="timeline-badge">N180</span><span class="timeline-badge">Z491</span></td>
+          <td><span class="severity-dot" style="background:#f97316;"></span>High</td>
+        </tr>
+        <tr>
+          <td>2013-04-14</td><td>2013-04-18</td><td class="days-cell">4</td>
+          <td class="code-cell">I10</td>
+          <td>Essential (primary) hypertension</td>
+          <td><span class="timeline-badge">D509</span><span class="timeline-badge">I120</span><span class="timeline-badge">N185</span><span class="timeline-badge">Z491</span></td>
+          <td><span class="severity-dot" style="background:#f97316;"></span>High</td>
+        </tr>
+        <tr>
+          <td>2013-05-08</td><td>2013-05-09</td><td class="days-cell">1</td>
+          <td class="code-cell">I120</td>
+          <td>Hypertensive renal disease with renal failure</td>
+          <td><span class="timeline-badge">N183</span><span class="timeline-badge">Z490</span><span class="timeline-badge">Z491</span></td>
+          <td><span class="severity-dot" style="background:#eab308;"></span>Moderate</td>
+        </tr>
+        <tr>
+          <td>2013-06-04</td><td>2013-06-08</td><td class="days-cell">4</td>
+          <td class="code-cell">I10</td>
+          <td>Essential (primary) hypertension</td>
+          <td><span class="timeline-badge">I252</span><span class="timeline-badge">I500</span><span class="timeline-badge">I744</span><span class="timeline-badge">N185</span></td>
+          <td><span class="severity-dot" style="background:#f97316;"></span>High</td>
+        </tr>
+        <tr style="background:rgba(239,68,68,0.04);">
+          <td>2013-06-18</td><td>2013-06-29</td><td class="days-cell" style="color:#ef4444;">11</td>
+          <td class="code-cell" style="color:#ef4444;">I743</td>
+          <td style="color:#e2e8f0;font-weight:600;">Embolism & thrombosis — lower extremity arteries</td>
+          <td><span class="timeline-badge">I709 Atherosclerosis</span></td>
+          <td><span class="severity-dot" style="background:#ef4444;box-shadow:0 0 6px #ef4444;"></span>Critical</td>
+        </tr>
+        <tr style="background:rgba(239,68,68,0.04);">
+          <td>2015-03-19</td><td>2015-03-21</td><td class="days-cell">2</td>
+          <td class="code-cell" style="color:#ef4444;">I229</td>
+          <td style="color:#e2e8f0;font-weight:600;">Subsequent Myocardial Infarction</td>
+          <td><span class="timeline-badge">I10</span><span class="timeline-badge">I255</span><span class="timeline-badge">I500</span><span class="timeline-badge">N184</span></td>
+          <td><span class="severity-dot" style="background:#ef4444;box-shadow:0 0 6px #ef4444;"></span>Critical</td>
+        </tr>
+        <tr>
+          <td>2016-05-14</td><td>2016-05-15</td><td class="days-cell">1</td>
+          <td class="code-cell">I120</td>
+          <td>Hypertensive renal disease with renal failure</td>
+          <td><span class="timeline-badge">N185</span><span class="timeline-badge">T817</span><span class="timeline-badge">Z491</span></td>
+          <td><span class="severity-dot" style="background:#eab308;"></span>Moderate</td>
+        </tr>
+        <tr>
+          <td>2016-08-02</td><td>2016-08-05</td><td class="days-cell">3</td>
+          <td class="code-cell">I120</td>
+          <td>Hypertensive renal disease with renal failure</td>
+          <td><span class="timeline-badge">D649 Anaemia</span><span class="timeline-badge">E211 Hyperparathyroid</span><span class="timeline-badge">N185</span></td>
+          <td><span class="severity-dot" style="background:#f97316;"></span>High</td>
+        </tr>
+        <tr>
+          <td>2016-08-20</td><td>2016-08-21</td><td class="days-cell">1</td>
+          <td class="code-cell">I120</td>
+          <td>Hypertensive renal disease with renal failure</td>
+          <td><span class="timeline-badge">N185</span><span class="timeline-badge">Z491</span></td>
+          <td><span class="severity-dot" style="background:#eab308;"></span>Moderate</td>
+        </tr>
+        <tr style="background:rgba(168,85,247,0.04);">
+          <td>2016-08-31</td><td>2016-09-04</td><td class="days-cell">4</td>
+          <td class="code-cell">I120</td>
+          <td>Hypertensive renal disease with renal failure</td>
+          <td><span class="timeline-badge">I252</span><span class="timeline-badge" style="border-color:#a855f7;color:#a855f7;">I480 AF new</span><span class="timeline-badge">I500</span><span class="timeline-badge">Z955 Stent</span></td>
+          <td><span class="severity-dot" style="background:#f97316;"></span>High</td>
+        </tr>
+        <tr>
+          <td>2016-10-26</td><td>2016-10-28</td><td class="days-cell">2</td>
+          <td class="code-cell">I120</td>
+          <td>Hypertensive renal disease with renal failure</td>
+          <td><span class="timeline-badge">K317 Gastric ulcer</span><span class="timeline-badge">K318</span><span class="timeline-badge">N185</span></td>
+          <td><span class="severity-dot" style="background:#eab308;"></span>Moderate</td>
+        </tr>
+        <tr>
+          <td>2016-12-09</td><td>2016-12-11</td><td class="days-cell">2</td>
+          <td class="code-cell">I120</td>
+          <td>Hypertensive renal disease with renal failure</td>
+          <td><span class="timeline-badge">N185</span><span class="timeline-badge">Z491</span></td>
+          <td><span class="severity-dot" style="background:#eab308;"></span>Moderate</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  </div><!-- end collapsible-content for hosp table -->
+
+  <!-- SECTION: MEDICATIONS -->
+  <div class="section-divider" data-i18n="sec_meds" onclick="toggleSection(this)">Medication Therapy — 7 Drugs · 43 Prescriptions<span class="collapse-icon">&#9660;</span></div>
+  <div class="collapsible-content">
+  <div class="grid-2">
+    <div class="card reveal-on-scroll">
+      <div class="card-title"><span class="dot" style="background:#ffd166;box-shadow:0 0 8px #ffd166;"></span><span data-i18n="card_drug_regimen">Drug Regimen & State Reimbursement</span></div>
+
+      <div class="med-row">
+        <div class="med-atc">B03XA02</div>
+        <div style="flex:1.5;">
+          <div class="med-name">Darbepoetin Alfa</div>
+          <div class="med-class" data-i18n="med1_class">Erythropoiesis Stimulating Agent · CKD Anaemia</div>
+        </div>
+        <div class="med-bar-wrap">
+          <div class="med-bar-label"><span>State: €20,377</span><span>14 Rx</span></div>
+          <div class="med-bar"><div class="med-bar-fill" style="width:96%;--bar-color:#ef4444;"></div></div>
+          <div class="med-bar-label"><span>Patient: €11.86</span><span>~100% covered</span></div>
+        </div>
+      </div>
+
+      <div class="med-row">
+        <div class="med-atc">A11CC04</div>
+        <div style="flex:1.5;">
+          <div class="med-name">Calcitriol</div>
+          <div class="med-class" data-i18n="med2_class">Vitamin D Analogue · CKD Mineral Bone Disease</div>
+        </div>
+        <div class="med-bar-wrap">
+          <div class="med-bar-label"><span>State: €530</span><span>13 Rx</span></div>
+          <div class="med-bar"><div class="med-bar-fill" style="width:2.5%;--bar-color:#a855f7;"></div></div>
+          <div class="med-bar-label"><span>Patient: €9.23</span><span>100% covered</span></div>
+        </div>
+      </div>
+
+      <div class="med-row">
+        <div class="med-atc">C09AA09</div>
+        <div style="flex:1.5;">
+          <div class="med-name">Fosinopril</div>
+          <div class="med-class" data-i18n="med3_class">ACE Inhibitor · Hypertension + Renoprotection</div>
+        </div>
+        <div class="med-bar-wrap">
+          <div class="med-bar-label"><span>State: €117</span><span>6 Rx</span></div>
+          <div class="med-bar"><div class="med-bar-fill" style="width:0.6%;--bar-color:#00d4ff;"></div></div>
+          <div class="med-bar-label"><span>Patient: €40.78</span><span>75% covered</span></div>
+        </div>
+      </div>
+
+      <div class="med-row">
+        <div class="med-atc">V03AE07</div>
+        <div style="flex:1.5;">
+          <div class="med-name">Calcium Acetate</div>
+          <div class="med-class" data-i18n="med4_class">Phosphate Binder · CKD-MBD (added 2015)</div>
+        </div>
+        <div class="med-bar-wrap">
+          <div class="med-bar-label"><span>State: €67</span><span>2 Rx</span></div>
+          <div class="med-bar"><div class="med-bar-fill" style="width:0.3%;--bar-color:#06d6a0;"></div></div>
+          <div class="med-bar-label"><span>Patient: €1.42</span><span>100% covered</span></div>
+        </div>
+      </div>
+
+      <div class="med-row">
+        <div class="med-atc">C02AC05</div>
+        <div style="flex:1.5;">
+          <div class="med-name">Moxonidine</div>
+          <div class="med-class" data-i18n="med5_class">Central Antihypertensive · BP Control</div>
+        </div>
+        <div class="med-bar-wrap">
+          <div class="med-bar-label"><span>State: €60</span><span>2 Rx</span></div>
+          <div class="med-bar"><div class="med-bar-fill" style="width:0.3%;--bar-color:#ffd166;"></div></div>
+          <div class="med-bar-label"><span>Patient: €23.22</span><span>75% covered</span></div>
+        </div>
+      </div>
+
+      <div class="med-row">
+        <div class="med-atc">C08CA13</div>
+        <div style="flex:1.5;">
+          <div class="med-name">Lercanidipine</div>
+          <div class="med-class" data-i18n="med6_class">Calcium Channel Blocker · Antihypertensive</div>
+        </div>
+        <div class="med-bar-wrap">
+          <div class="med-bar-label"><span>State: €39</span><span>3 Rx</span></div>
+          <div class="med-bar"><div class="med-bar-fill" style="width:0.2%;--bar-color:#f97316;"></div></div>
+          <div class="med-bar-label"><span>Patient: €36.06</span><span>75% covered</span></div>
+        </div>
+      </div>
+
+      <div class="med-row">
+        <div class="med-atc">C02CA04</div>
+        <div style="flex:1.5;">
+          <div class="med-name">Doxazosin</div>
+          <div class="med-class" data-i18n="med7_class">Alpha Blocker · Antihypertensive</div>
+        </div>
+        <div class="med-bar-wrap">
+          <div class="med-bar-label"><span>State: €38</span><span>3 Rx</span></div>
+          <div class="med-bar"><div class="med-bar-fill" style="width:0.2%;--bar-color:#3b82f6;"></div></div>
+          <div class="med-bar-label"><span>Patient: €27.00</span><span>75% covered</span></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:24px;">
+      <div class="card reveal-on-scroll">
+        <div class="card-title"><span class="dot" style="background:#ef4444;box-shadow:0 0 8px #ef4444;"></span><span data-i18n="chart_drug_cost">Drug Cost Distribution (State)</span></div>
+        <div class="chart-wrap" style="height:240px;">
+          <canvas id="medCostChart"></canvas>
+        </div>
+      </div>
+      <div class="card reveal-on-scroll">
+        <div class="card-title"><span class="dot" style="background:#06d6a0;box-shadow:0 0 8px #06d6a0;"></span><span data-i18n="chart_rx_time">Prescriptions Over Time</span></div>
+        <div class="chart-wrap" style="height:180px;">
+          <canvas id="rxTimeChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div><!-- end collapsible-content for meds -->
+
+  <!-- SECTION: PATIENT STORY -->
+  <div class="section-divider" data-i18n="sec_story" onclick="toggleSection(this)">Patient Story — Clinical Narrative<span class="collapse-icon">&#9660;</span></div>
+  <div class="collapsible-content">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px;">
+
+    <div>
+      <div class="story-block reveal-on-scroll">
+        <h3 data-i18n="story1_title">01 · Patient Profile</h3>
+        <p>
+          <span data-i18n="story1_text"><strong>P-355</strong> is a <strong>57-year-old woman</strong> from Rīga (residence code 100) who entered the healthcare system in March 2013 with severe, multi-system disease. Her core condition was <strong>End-Stage Renal Disease (CKD Stage 5, N185)</strong> with hypertensive aetiology (I120), complicated by <strong>heart failure</strong> (I500), <strong>ischaemic heart disease</strong> (I252/I255), and systemic atherosclerosis. She died on <strong>27 March 2017</strong>, aged 57, from atherosclerotic heart disease (I251) — a premature death after 4 years of intensive multi-system management.</span>
+        </p>
+      </div>
+
+      <div class="story-block reveal-on-scroll">
+        <h3 data-i18n="story2_title">02 · Disease Course & Care</h3>
+        <p>
+          <span data-i18n="story2_text">The patient was <strong>admitted five times in her first 4 months</strong> (March–June 2013), reflecting a crisis presentation. She was immediately started on <strong>haemodialysis (Z491)</strong> — the most resource-intensive renal replacement therapy — and received darbepoetin alfa injections for dialysis-related anaemia at a state cost of over <strong>€1,300–€1,750 per prescription cycle</strong>. In <strong>June 2013</strong>, she suffered arterial thromboembolism of the lower extremities (I743) — the most critical acute event, requiring 11 days hospitalisation and signalling severe systemic atherosclerosis. <strong>2014</strong> was a comparatively stable year (no admissions, 162 dialysis visits). In <strong>March 2015</strong>, she suffered a <strong>subsequent myocardial infarction (I229)</strong>, confirming progressive coronary disease. By <strong>2016</strong>, she deteriorated rapidly with 6 hospital admissions, new-onset <strong>atrial fibrillation (I480)</strong>, hyperparathyroidism (E211), gastric complications, and evidence of a coronary stent (Z955). She died in March 2017.</span>
+        </p>
+      </div>
+    </div>
+
+    <div>
+      <div class="story-block warning-block reveal-on-scroll">
+        <h3 data-i18n="story3_title">03 · Care Assessment — Potential Problems</h3>
+        <p>
+          <span data-i18n="story3_text"><strong>1. No statins or antithrombotic therapy documented.</strong> Despite confirmed atherosclerosis (I709, 2013), ischaemic heart disease, and a subsequent MI in 2015 — the data shows <em>no statin (C10A), no aspirin (B01AC06), no anticoagulant</em> in the medication record. This is a significant gap: post-MI guidelines require antiplatelet + statin therapy. Either undocumented or undertreated.<br><br>
+          <strong>2. Arterial thrombosis in 2013 not prevented post-event.</strong> After I743 (lower limb thrombosis), no anticoagulant is visible in prescriptions — unusual for a high-vascular-risk dialysis patient.<br><br>
+          <strong>3. Premature death at 57.</strong> Age is strikingly young for CKD stage 5 + MI. Raises question: could earlier hypertension control or renal referral have changed the trajectory?<br><br>
+          <strong>4. Excellent financial access.</strong> Patient paid only €150 total for drugs worth €21,379 over 4 years — the Latvian state compensated 99.3%. This is a positive finding: financial barriers did not impede access to life-sustaining therapy.</span>
+        </p>
+      </div>
+
+      <div class="story-block info-block reveal-on-scroll">
+        <h3 data-i18n="story4_title">04 · Key Numbers for Presentation</h3>
+        <p>
+          <span data-i18n="story4_text"><strong>679 total healthcare contacts</strong> in 4 years — equivalent to roughly <strong>170 per year</strong> or more than <strong>3 per week</strong>, every week, for 4 years. Nearly all of these (586/624 outpatient) were <strong>nephrology visits = haemodialysis sessions</strong>. The state spent <strong>€21,229 on drugs alone</strong> — almost entirely on darbepoetin alfa (anaemia of CKD). Hospitalisation costs not included. This patient represents the extraordinary resource burden of end-stage renal disease, compounded by cardiovascular comorbidities, in a middle-aged woman who ultimately died preventably young.</span>
+        </p>
+      </div>
+    </div>
+  </div>
+  </div><!-- end collapsible-content for story -->
+
+  <!-- CARE QUALITY -->
+  <div class="section-divider" data-i18n="sec_quality" onclick="toggleSection(this)">Care Quality Assessment<span class="collapse-icon">&#9660;</span></div>
+  <div class="collapsible-content">
+  <div class="grid-2" style="margin-bottom:24px;">
+    <div class="card reveal-on-scroll">
+      <div class="card-title"><span class="dot" style="background:#22c55e;box-shadow:0 0 8px #22c55e;"></span><span data-i18n="card_worked_well">What Worked Well</span></div>
+      <div class="assessment-item">
+        <div class="assessment-icon">✓</div>
+        <div class="assessment-text">
+          <h4 data-i18n="assess1_title">Immediate Dialysis Initiation</h4>
+          <p data-i18n="assess1_text">Haemodialysis (Z491) started at first contact in March 2013. Life-sustaining therapy was not delayed — appropriate and timely for CKD stage 5.</p>
+        </div>
+      </div>
+      <div class="assessment-item">
+        <div class="assessment-icon">✓</div>
+        <div class="assessment-text">
+          <h4 data-i18n="assess2_title">Consistent Anaemia Management</h4>
+          <p data-i18n="assess2_text">Darbepoetin alfa prescribed continuously 2013–2016 with 100% state coverage. Calcitriol and later calcium acetate correctly address CKD-mineral bone disease triad.</p>
+        </div>
+      </div>
+      <div class="assessment-item">
+        <div class="assessment-icon">✓</div>
+        <div class="assessment-text">
+          <h4 data-i18n="assess3_title">Excellent State Reimbursement</h4>
+          <p data-i18n="assess3_text">Patient paid only €149.57 over 4 years for drugs costing €21,379. Financial barriers were essentially eliminated by the compensation system.</p>
+        </div>
+      </div>
+      <div class="assessment-item">
+        <div class="assessment-icon">✓</div>
+        <div class="assessment-text">
+          <h4 data-i18n="assess4_title">Regular Specialist Follow-Up</h4>
+          <p data-i18n="assess4_text">Consistent nephrology attendance (586 visits). Multidisciplinary involvement in 2015: cardiac catheterisation, radiology, vascular surgery consulted.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal-on-scroll">
+      <div class="card-title"><span class="dot" style="background:#ef4444;box-shadow:0 0 8px #ef4444;"></span><span data-i18n="card_concerns">Concerns & Gaps</span></div>
+      <div class="assessment-item">
+        <div class="assessment-icon" style="border-color:#ef4444;color:#ef4444;">!</div>
+        <div class="assessment-text">
+          <h4 data-i18n="concern1_title">Missing Secondary Prevention Post-MI</h4>
+          <p data-i18n="concern1_text">No statins (C10A), no antiplatelet agents (B01AC) visible in drug data after 2015 MI. Evidence-based post-MI therapy appears absent or unrecorded.</p>
+        </div>
+      </div>
+      <div class="assessment-item">
+        <div class="assessment-icon" style="border-color:#ef4444;color:#ef4444;">!</div>
+        <div class="assessment-text">
+          <h4 data-i18n="concern2_title">Rapid Multi-Organ Deterioration in 2016</h4>
+          <p data-i18n="concern2_text">6 admissions in 8 months. New atrial fibrillation, hyperparathyroidism, gastrointestinal complications — suggests care coordination may have been overwhelmed.</p>
+        </div>
+      </div>
+      <div class="assessment-item">
+        <div class="assessment-icon" style="border-color:#f97316;color:#f97316;">?</div>
+        <div class="assessment-text">
+          <h4 data-i18n="concern3_title">No Anticoagulation After Thromboembolism (2013)</h4>
+          <p data-i18n="concern3_text">After arterial thrombosis of lower extremities (I743, 11 days), no anticoagulant is documented. In a dialysis patient with AF later appearing, this is clinically notable.</p>
+        </div>
+      </div>
+      <div class="assessment-item">
+        <div class="assessment-icon" style="border-color:#f97316;color:#f97316;">?</div>
+        <div class="assessment-text">
+          <h4 data-i18n="concern4_title">Premature Death — Systemic Failure</h4>
+          <p data-i18n="concern4_text">Death at 57 from atherosclerotic heart disease. The full cardiovascular risk was not controlled despite adequate renal care. Raises question of cross-specialty coordination.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  </div><!-- end collapsible-content for care quality -->
+
+  <!-- SECTION: AI USAGE & COMPARISON -->
+  <div class="section-divider" data-i18n="sec_ai" onclick="toggleSection(this)">AI Usage & Comparison<span class="collapse-icon">&#9660;</span></div>
+  <div class="collapsible-content">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px;">
+    <div>
+      <div class="story-block ai-block reveal-on-scroll">
+        <h3 data-i18n="ai1_title">05 · What Was Asked of AI</h3>
+        <p><span data-i18n="ai1_text">The full anonymised patient data table for P-355 was provided to AI (Claude) with the following prompt: <em>"Organise events chronologically, explain the main diagnoses and medications in simple language, summarise the patient story over time, and briefly comment on whether the care pathway seems logical and sufficient."</em> The AI was also asked to create a visual dashboard, decode all ICD-10 and ATC codes, and assess care quality gaps.</span></p>
+      </div>
+
+      <div class="story-block ai-agree reveal-on-scroll">
+        <h3 data-i18n="ai2_title">06 · Where AI Agreed with Manual Analysis</h3>
+        <p><span data-i18n="ai2_text"><strong>1. Core patient narrative.</strong> AI correctly identified the central story: a middle-aged woman with end-stage renal disease on haemodialysis, complicated by progressive cardiovascular disease leading to premature death.<br><br>
+        <strong>2. Missing secondary prevention.</strong> AI flagged the absence of statins and antiplatelet therapy post-MI — the same critical gap identified in manual analysis.<br><br>
+        <strong>3. Resource burden.</strong> AI accurately calculated the extraordinary healthcare utilisation (679 contacts, €21,229 drug costs) and identified darbepoetin alfa as the dominant cost driver.</span></p>
+      </div>
+    </div>
+
+    <div>
+      <div class="story-block ai-disagree reveal-on-scroll">
+        <h3 data-i18n="ai3_title">07 · Where AI Differed or Had Limitations</h3>
+        <p><span data-i18n="ai3_text"><strong>1. Clinical nuance.</strong> AI treated all ICD-10 codes equally without weighing which diagnoses were clinically dominant vs. administrative coding artefacts. Manual review better distinguished between primary drivers and secondary codes.<br><br>
+        <strong>2. Latvian healthcare context.</strong> AI lacked understanding of the Latvian reimbursement system specifics — e.g., why certain drugs appear as 75% vs 100% compensated, and what this implies about the patient's disease classification.<br><br>
+        <strong>3. Temporal reasoning.</strong> AI initially presented events in a flat list without emphasising the critical acceleration pattern: stable 2014 → MI in 2015 → rapid deterioration in 2016. The narrative arc required human interpretation to convey effectively.</span></p>
+      </div>
+
+      <div class="story-block info-block reveal-on-scroll">
+        <h3 data-i18n="ai4_title">08 · Key AI Insight</h3>
+        <p><span data-i18n="ai4_text">The most valuable AI contribution was <strong>systematic code decoding at scale</strong> — translating dozens of ICD-10 and ATC codes instantly, which would have taken significant manual lookup time. However, the <strong>clinical interpretation and care quality assessment</strong> required human medical knowledge to contextualise properly. AI is a powerful data processing tool but not a substitute for clinical reasoning.</span></p>
+      </div>
+    </div>
+  </div>
+  </div><!-- end collapsible-content for AI section -->
+
+</div><!-- end main-content -->
+
+<div class="footer">
+  <span data-i18n="footer1">PATIENT P-355 · ANONYMISED · MI REGISTRY LATVIA 2014–2017</span>
+  <span data-i18n="footer2">Generated from: Anonimyzed Patient data EN MI_2014-2017 A2.xlsx + ClassifiersA2.xlsx</span>
+  <span data-i18n="footer3">CONFIDENTIAL — EDUCATIONAL USE ONLY</span>
+</div>
+
+<script>
+// ======= DATA =======
+const visitsData = {2013:102, 2014:162, 2015:176, 2016:155, 2017:29};
+const hospData = {2013:5, 2014:0, 2015:1, 2016:6, 2017:0};
+
+// ======= TRANSLATIONS =======
+const T = {
+en: {
+  header_title: 'Clinical Patient Dashboard &mdash; MI Registry 2014–2017',
+  header_subtitle: 'Female, Age 57',
+  header_condition: 'End-Stage Renal Disease on Haemodialysis',
+  deceased: '&#9632; DECEASED',
+  death_date: 'Death date: 27.03.2017',
+  death_cause: 'Cause: I251',
+  death_diag: 'Atherosclerotic Heart Disease',
+  death_obs: 'Observation: 2013–2017',
+  kpi_episodes: 'Total Episodes',
+  kpi_episodes_sub: 'All contacts 2013–2017<br>#1 of 999 patients',
+  kpi_outpatient: 'Outpatient Visits',
+  kpi_outpatient_sub: '94% nephrology<br>~3 dialysis / week',
+  kpi_hosp: 'Hospitalisations',
+  kpi_hosp_sub: 'Total 37 inpatient days<br>6 in 2016 alone',
+  kpi_rx: 'Rx Prescriptions',
+  kpi_rx_sub: '7 unique drugs<br>2013–2016',
+  kpi_cost: 'State Drug Cost',
+  kpi_cost_sub: '99.3% reimbursed<br>patient paid: €150',
+  kpi_period: 'Observation Period',
+  kpi_period_val: '4 yrs',
+  kpi_period_sub: 'Mar 2013 – Mar 2017<br>Died age 57',
+  sec_chrono: 'Chronological Overview — Events & Medications',
+  chrono_title: 'Interactive Timeline · Mar 2013 – Mar 2017 · Hover for Details',
+  gantt_title: 'Medication Periods (Gantt)',
+  sec_timeline: 'Clinical Timeline & Episode Activity',
+  card_timeline: 'Key Clinical Events Timeline',
+  tl1_date: 'MAR 2013 — First Contact',
+  tl1_title: 'Hypertensive Heart Failure + CKD Diagnosed (Stage 5)',
+  tl1_details: 'Admitted with I110 (Hypertensive heart disease + heart failure). CKD N180 present. Immediately placed on haemodialysis programme (Z491). First prescriptions: darbepoetin alfa (anaemia) + calcitriol (bone disease).',
+  tl2_date: 'APR–MAY 2013 — Two More Hospitalisations',
+  tl2_title: 'Uncontrolled Hypertension, Escalating CKD to Stage 5',
+  tl2_details: 'Three hospitalisations in 10 weeks. Hypertension resistant to treatment. CKD progresses from N180 → N183 → N185 (stage 5). Antihypertensive therapy initiated: moxonidine, lercanidipine, fosinopril, doxazosin.',
+  tl3_date: 'JUN 2013 — Critical Vascular Event',
+  tl3_title: 'Arterial Thromboembolism — Lower Extremity (11 days)',
+  tl3_details: 'Longest single hospitalisation (11 days). I743 — Embolism and thrombosis of arteries of lower extremities, complicated by I709 (atherosclerosis of other arteries). Severe vascular disease indicating systemic atherosclerosis.',
+  tl4_date: '2014 — Stable Dialysis Period',
+  tl4_title: 'No Hospitalisation · 162 Outpatient Visits (mostly dialysis)',
+  tl4_details: 'Year of relative stability. No inpatient admissions. Continuous haemodialysis 3×/week at nephrology outpatient facility. Regular darbepoetin alfa and calcitriol prescriptions every ~3 months.',
+  tl5_date: 'MAR 2015 — Cardiac Event',
+  tl5_title: 'Subsequent Myocardial Infarction (I229)',
+  tl5_details: 'Admitted with subsequent MI (I229) — occurs in a patient with prior ischaemic heart disease. Co-diagnoses: I255 (Chronic ischaemic heart disease), I500 (Heart failure), N184 (CKD stage 4 also coded). 2-day hospitalisation. New antihypertensives added post-MI.',
+  tl6_date: '2015 — Regimen Expanded',
+  tl6_title: 'Calcium Acetate Added · Phosphate Binder for CKD-MBD',
+  tl6_details: 'V03AE07 (calcium acetate) added Sept 2015 — phosphate binder confirming progressive CKD-mineral bone disease. 176 outpatient visits (peak year), mostly dialysis + cardiac monitoring (angiography, radiology noted).',
+  tl7_date: '2016 — Rapid Deterioration (6 hospitalisations)',
+  tl7_title: 'Frequent Admissions · Atrial Fibrillation · Anaemia · GI Issues',
+  tl7_details: 'Six hospitalisations in 8 months. Aug 2016: I480 (atrial fibrillation) and I252 (chronic ischaemic HD) appear. D649 (anaemia), E211 (primary hyperparathyroidism), K317–K318 (gastric issues). Z955 (coronary artery stent present). Clinical picture severely deteriorating.',
+  tl8_date: '27 MAR 2017 — Death',
+  tl8_title: 'Died from Atherosclerotic Heart Disease (I251)',
+  tl8_details: '29 outpatient visits in Jan–Mar 2017 (dialysis continuing until near death). Cause: I251 — Atherosclerotic heart disease of native coronary artery. Final outcome after 4 years of multi-system disease managed at Hospital 2.',
+  chart_visits: 'Outpatient Visits by Year',
+  chart_spec: 'Visit Specialties Distribution',
+  chart_hosp: 'Hospitalisations Per Year',
+  sec_hosp: 'All Hospitalisations — Decoded',
+  card_hosp_table: 'Inpatient Admissions · Hospital 2 · All 12 Episodes',
+  th_admission: 'Admission',
+  th_discharge: 'Discharge',
+  th_days: 'Days',
+  th_icd: 'Main ICD-10',
+  th_primary: 'Primary Diagnosis',
+  th_additional: 'Additional Diagnoses',
+  th_severity: 'Severity',
+  sec_meds: 'Medication Therapy — 7 Drugs · 43 Prescriptions',
+  card_drug_regimen: 'Drug Regimen & State Reimbursement',
+  med1_class: 'Erythropoiesis Stimulating Agent · CKD Anaemia',
+  med2_class: 'Vitamin D Analogue · CKD Mineral Bone Disease',
+  med3_class: 'ACE Inhibitor · Hypertension + Renoprotection',
+  med4_class: 'Phosphate Binder · CKD-MBD (added 2015)',
+  med5_class: 'Central Antihypertensive · BP Control',
+  med6_class: 'Calcium Channel Blocker · Antihypertensive',
+  med7_class: 'Alpha Blocker · Antihypertensive',
+  chart_drug_cost: 'Drug Cost Distribution (State)',
+  chart_rx_time: 'Prescriptions Over Time',
+  sec_story: 'Patient Story — Clinical Narrative',
+  story1_title: '01 · Patient Profile',
+  story1_text: '<strong>P-355</strong> is a <strong>57-year-old woman</strong> from Rīga (residence code 100) who entered the healthcare system in March 2013 with severe, multi-system disease. Her core condition was <strong>End-Stage Renal Disease (CKD Stage 5, N185)</strong> with hypertensive aetiology (I120), complicated by <strong>heart failure</strong> (I500), <strong>ischaemic heart disease</strong> (I252/I255), and systemic atherosclerosis. She died on <strong>27 March 2017</strong>, aged 57, from atherosclerotic heart disease (I251) — a premature death after 4 years of intensive multi-system management.',
+  story2_title: '02 · Disease Course & Care',
+  story2_text: 'The patient was <strong>admitted five times in her first 4 months</strong> (March–June 2013), reflecting a crisis presentation. She was immediately started on <strong>haemodialysis (Z491)</strong> — the most resource-intensive renal replacement therapy — and received darbepoetin alfa injections for dialysis-related anaemia at a state cost of over <strong>€1,300–€1,750 per prescription cycle</strong>. In <strong>June 2013</strong>, she suffered arterial thromboembolism of the lower extremities (I743) — the most critical acute event, requiring 11 days hospitalisation and signalling severe systemic atherosclerosis. <strong>2014</strong> was a comparatively stable year (no admissions, 162 dialysis visits). In <strong>March 2015</strong>, she suffered a <strong>subsequent myocardial infarction (I229)</strong>, confirming progressive coronary disease. By <strong>2016</strong>, she deteriorated rapidly with 6 hospital admissions, new-onset <strong>atrial fibrillation (I480)</strong>, hyperparathyroidism (E211), gastric complications, and evidence of a coronary stent (Z955). She died in March 2017.',
+  story3_title: '03 · Care Assessment — Potential Problems',
+  story3_text: '<strong>1. No statins or antithrombotic therapy documented.</strong> Despite confirmed atherosclerosis (I709, 2013), ischaemic heart disease, and a subsequent MI in 2015 — the data shows <em>no statin (C10A), no aspirin (B01AC06), no anticoagulant</em> in the medication record. This is a significant gap: post-MI guidelines require antiplatelet + statin therapy. Either undocumented or undertreated.<br><br><strong>2. Arterial thrombosis in 2013 not prevented post-event.</strong> After I743 (lower limb thrombosis), no anticoagulant is visible in prescriptions — unusual for a high-vascular-risk dialysis patient.<br><br><strong>3. Premature death at 57.</strong> Age is strikingly young for CKD stage 5 + MI. Raises question: could earlier hypertension control or renal referral have changed the trajectory?<br><br><strong>4. Excellent financial access.</strong> Patient paid only €150 total for drugs worth €21,379 over 4 years — the Latvian state compensated 99.3%. This is a positive finding: financial barriers did not impede access to life-sustaining therapy.',
+  story4_title: '04 · Key Numbers for Presentation',
+  story4_text: '<strong>679 total healthcare contacts</strong> in 4 years — equivalent to roughly <strong>170 per year</strong> or more than <strong>3 per week</strong>, every week, for 4 years. Nearly all of these (586/624 outpatient) were <strong>nephrology visits = haemodialysis sessions</strong>. The state spent <strong>€21,229 on drugs alone</strong> — almost entirely on darbepoetin alfa (anaemia of CKD). Hospitalisation costs not included. This patient represents the extraordinary resource burden of end-stage renal disease, compounded by cardiovascular comorbidities, in a middle-aged woman who ultimately died preventably young.',
+  sec_quality: 'Care Quality Assessment',
+  card_worked_well: 'What Worked Well',
+  assess1_title: 'Immediate Dialysis Initiation',
+  assess1_text: 'Haemodialysis (Z491) started at first contact in March 2013. Life-sustaining therapy was not delayed — appropriate and timely for CKD stage 5.',
+  assess2_title: 'Consistent Anaemia Management',
+  assess2_text: 'Darbepoetin alfa prescribed continuously 2013–2016 with 100% state coverage. Calcitriol and later calcium acetate correctly address CKD-mineral bone disease triad.',
+  assess3_title: 'Excellent State Reimbursement',
+  assess3_text: 'Patient paid only €149.57 over 4 years for drugs costing €21,379. Financial barriers were essentially eliminated by the compensation system.',
+  assess4_title: 'Regular Specialist Follow-Up',
+  assess4_text: 'Consistent nephrology attendance (586 visits). Multidisciplinary involvement in 2015: cardiac catheterisation, radiology, vascular surgery consulted.',
+  card_concerns: 'Concerns & Gaps',
+  concern1_title: 'Missing Secondary Prevention Post-MI',
+  concern1_text: 'No statins (C10A), no antiplatelet agents (B01AC) visible in drug data after 2015 MI. Evidence-based post-MI therapy appears absent or unrecorded.',
+  concern2_title: 'Rapid Multi-Organ Deterioration in 2016',
+  concern2_text: '6 admissions in 8 months. New atrial fibrillation, hyperparathyroidism, gastrointestinal complications — suggests care coordination may have been overwhelmed.',
+  concern3_title: 'No Anticoagulation After Thromboembolism (2013)',
+  concern3_text: 'After arterial thrombosis of lower extremities (I743, 11 days), no anticoagulant is documented. In a dialysis patient with AF later appearing, this is clinically notable.',
+  concern4_title: 'Premature Death — Systemic Failure',
+  concern4_text: 'Death at 57 from atherosclerotic heart disease. The full cardiovascular risk was not controlled despite adequate renal care. Raises question of cross-specialty coordination.',
+  sec_ai: 'AI Usage & Comparison',
+  ai1_title: '05 · What Was Asked of AI',
+  ai1_text: 'The full anonymised patient data table for P-355 was provided to AI (Claude) with the following prompt: <em>"Organise events chronologically, explain the main diagnoses and medications in simple language, summarise the patient story over time, and briefly comment on whether the care pathway seems logical and sufficient."</em> The AI was also asked to create a visual dashboard, decode all ICD-10 and ATC codes, and assess care quality gaps.',
+  ai2_title: '06 · Where AI Agreed with Manual Analysis',
+  ai2_text: '<strong>1. Core patient narrative.</strong> AI correctly identified the central story: a middle-aged woman with end-stage renal disease on haemodialysis, complicated by progressive cardiovascular disease leading to premature death.<br><br><strong>2. Missing secondary prevention.</strong> AI flagged the absence of statins and antiplatelet therapy post-MI — the same critical gap identified in manual analysis.<br><br><strong>3. Resource burden.</strong> AI accurately calculated the extraordinary healthcare utilisation (679 contacts, €21,229 drug costs) and identified darbepoetin alfa as the dominant cost driver.',
+  ai3_title: '07 · Where AI Differed or Had Limitations',
+  ai3_text: '<strong>1. Clinical nuance.</strong> AI treated all ICD-10 codes equally without weighing which diagnoses were clinically dominant vs. administrative coding artefacts. Manual review better distinguished between primary drivers and secondary codes.<br><br><strong>2. Latvian healthcare context.</strong> AI lacked understanding of the Latvian reimbursement system specifics — e.g., why certain drugs appear as 75% vs 100% compensated, and what this implies about the patient\'s disease classification.<br><br><strong>3. Temporal reasoning.</strong> AI initially presented events in a flat list without emphasising the critical acceleration pattern: stable 2014 → MI in 2015 → rapid deterioration in 2016. The narrative arc required human interpretation to convey effectively.',
+  ai4_title: '08 · Key AI Insight',
+  ai4_text: 'The most valuable AI contribution was <strong>systematic code decoding at scale</strong> — translating dozens of ICD-10 and ATC codes instantly, which would have taken significant manual lookup time. However, the <strong>clinical interpretation and care quality assessment</strong> required human medical knowledge to contextualise properly. AI is a powerful data processing tool but not a substitute for clinical reasoning.',
+  footer1: 'PATIENT P-355 · ANONYMISED · MI REGISTRY LATVIA 2014–2017',
+  footer2: 'Generated from: Anonimyzed Patient data EN MI_2014-2017 A2.xlsx + ClassifiersA2.xlsx',
+  footer3: 'CONFIDENTIAL — EDUCATIONAL USE ONLY',
+},
+lv: {
+  header_title: 'Klīniskais pacienta panelis &mdash; MI reģistrs 2014–2017',
+  header_subtitle: 'Sieviete, 57 gadi',
+  header_condition: 'Terminālā nieru mazspēja ar hemodialīzi',
+  deceased: '&#9632; MIRUSI',
+  death_date: 'Miršanas datums: 27.03.2017',
+  death_cause: 'Cēlonis: I251',
+  death_diag: 'Aterosklerozes sirds slimība',
+  death_obs: 'Novērošana: 2013–2017',
+  kpi_episodes: 'Kopā epizodes',
+  kpi_episodes_sub: 'Visi kontakti 2013–2017<br>#1 no 999 pacientiem',
+  kpi_outpatient: 'Ambulatorās vizītes',
+  kpi_outpatient_sub: '94% nefroloģija<br>~3 dialīzes / nedēļā',
+  kpi_hosp: 'Hospitalizācijas',
+  kpi_hosp_sub: 'Kopā 37 stacionāra dienas<br>6 tikai 2016. gadā',
+  kpi_rx: 'Receptes',
+  kpi_rx_sub: '7 dažādas zāles<br>2013–2016',
+  kpi_cost: 'Valsts zāļu izmaksas',
+  kpi_cost_sub: '99,3% kompensēts<br>pacients maksāja: €150',
+  kpi_period: 'Novērošanas periods',
+  kpi_period_val: '4 gadi',
+  kpi_period_sub: '2013. marts – 2017. marts<br>Mirusi 57 gadu vecumā',
+  sec_chrono: 'Hronoloģiskais pārskats — Notikumi un medikamenti',
+  chrono_title: 'Interaktīvā laika līnija · 2013. marts – 2017. marts · Uzvelciet peli detaļām',
+  gantt_title: 'Medikamentu periodi (Ganta diagramma)',
+  sec_timeline: 'Klīniskā laika līnija un epizožu aktivitāte',
+  card_timeline: 'Galveno klīnisko notikumu laika līnija',
+  tl1_date: '2013. MARTS — Pirmais kontakts',
+  tl1_title: 'Hipertensīva sirds mazspēja + HNS diagnosticēta (5. stadija)',
+  tl1_details: 'Uzņemta ar I110 (Hipertensīva sirds slimība ar sirds mazspēju). HNS N180 konstatēta. Nekavējoties iekļauta hemodialīzes programmā (Z491). Pirmās receptes: darbepoetīns alfa (anēmija) + kalcitriols (kaulu slimība).',
+  tl2_date: '2013. APR–MAIJS — Vēl divas hospitalizācijas',
+  tl2_title: 'Nekontrolēta hipertensija, HNS progresē līdz 5. stadijai',
+  tl2_details: 'Trīs hospitalizācijas 10 nedēļās. Hipertensija rezistenta pret ārstēšanu. HNS progresē no N180 → N183 → N185 (5. stadija). Uzsākta antihipertensīvā terapija: moksonidīns, lerkanidipīns, fozinoprils, doksazosīns.',
+  tl3_date: '2013. JŪNIJS — Kritisks vaskulārs notikums',
+  tl3_title: 'Arteriāla trombembolija — apakšējās ekstremitātes (11 dienas)',
+  tl3_details: 'Garākā viena hospitalizācija (11 dienas). I743 — Apakšējo ekstremitāšu artēriju embolija un tromboze, sarežģīta ar I709 (citu artēriju ateroskleroze). Smaga vaskulāra slimība, kas norāda uz sistēmisku aterosklerozi.',
+  tl4_date: '2014 — Stabils dialīzes periods',
+  tl4_title: 'Nav hospitalizāciju · 162 ambulatorās vizītes (galvenokārt dialīze)',
+  tl4_details: 'Relatīvas stabilitātes gads. Nav stacionāra uzņemšanu. Nepārtraukta hemodialīze 3×/nedēļā nefroloģijas ambulatorajā iestādē. Regulāras darbepoetīna alfa un kalcitriola receptes ik ~3 mēnešus.',
+  tl5_date: '2015. MARTS — Sirds notikums',
+  tl5_title: 'Atkārtots miokarda infarkts (I229)',
+  tl5_details: 'Uzņemta ar atkārtotu MI (I229) — pacientei ar iepriekšēju išēmisku sirds slimību. Blakusdiagnozes: I255 (Hroniska išēmiska sirds slimība), I500 (Sirds mazspēja), N184 (HNS 4. stadija arī kodēta). 2 dienu hospitalizācija.',
+  tl6_date: '2015 — Terapija paplašināta',
+  tl6_title: 'Pievienots kalcija acetāts · Fosfātu saistītājs HNS-MKS',
+  tl6_details: 'V03AE07 (kalcija acetāts) pievienots 2015. septembrī — fosfātu saistītājs, kas apstiprina progresējošu HNS-minerālu kaulu slimību. 176 ambulatorās vizītes (maksimālais gads), galvenokārt dialīze + sirds monitorings.',
+  tl7_date: '2016 — Strauja pasliktināšanās (6 hospitalizācijas)',
+  tl7_title: 'Biežas uzņemšanas · Priekškambaru mirdzēšana · Anēmija · GI problēmas',
+  tl7_details: 'Sešas hospitalizācijas 8 mēnešos. 2016. augusts: I480 (priekškambaru mirdzēšana) un I252 (hroniska išēmiska SS). D649 (anēmija), E211 (primārs hiperparatireoīdisms), K317–K318 (kuņģa problēmas). Z955 (koronāro artēriju stents). Klīniskā aina strauji pasliktinās.',
+  tl8_date: '2017. GADA 27. MARTS — Nāve',
+  tl8_title: 'Mirusi no aterosklerozes sirds slimības (I251)',
+  tl8_details: '29 ambulatorās vizītes 2017. jan–marts (dialīze turpinās līdz nāves tuvumam). Cēlonis: I251 — Natīvo koronāro artēriju aterosklerozes sirds slimība. Galīgais iznākums pēc 4 gadu daudzorgānu slimības ārstēšanas 2. slimnīcā.',
+  chart_visits: 'Ambulatorās vizītes pa gadiem',
+  chart_spec: 'Vizīšu specialitāšu sadalījums',
+  chart_hosp: 'Hospitalizācijas pa gadiem',
+  sec_hosp: 'Visas hospitalizācijas — Atšifrētas',
+  card_hosp_table: 'Stacionāra uzņemšanas · 2. slimnīca · Visas 12 epizodes',
+  th_admission: 'Uzņemšana',
+  th_discharge: 'Izrakstīšana',
+  th_days: 'Dienas',
+  th_icd: 'Galv. ICD-10',
+  th_primary: 'Pamata diagnoze',
+  th_additional: 'Papildu diagnozes',
+  th_severity: 'Smagums',
+  sec_meds: 'Medikamentu terapija — 7 zāles · 43 receptes',
+  card_drug_regimen: 'Zāļu režīms un valsts kompensācija',
+  med1_class: 'Eritropoēzes stimulējošs līdzeklis · HNS anēmija',
+  med2_class: 'D vitamīna analogs · HNS minerālu kaulu slimība',
+  med3_class: 'AKE inhibitors · Hipertensija + Nefroprotekcija',
+  med4_class: 'Fosfātu saistītājs · HNS-MKS (pievienots 2015)',
+  med5_class: 'Centrālais antihipertensīvais · AS kontrole',
+  med6_class: 'Kalcija kanālu blokators · Antihipertensīvais',
+  med7_class: 'Alfa blokators · Antihipertensīvais',
+  chart_drug_cost: 'Zāļu izmaksu sadalījums (Valsts)',
+  chart_rx_time: 'Receptes laika gaitā',
+  sec_story: 'Pacienta stāsts — Klīniskais apraksts',
+  story1_title: '01 · Pacienta profils',
+  story1_text: '<strong>P-355</strong> ir <strong>57 gadus veca sieviete</strong> no Rīgas (dzīvesvietas kods 100), kas iekļuva veselības aprūpes sistēmā 2013. gada martā ar smagu, daudzorgānu slimību. Viņas pamata stāvoklis bija <strong>terminālā nieru mazspēja (HNS 5. stadija, N185)</strong> ar hipertensīvu etioloģiju (I120), sarežģīta ar <strong>sirds mazspēju</strong> (I500), <strong>išēmisku sirds slimību</strong> (I252/I255) un sistēmisku aterosklerozi. Viņa nomira <strong>2017. gada 27. martā</strong>, 57 gadu vecumā, no aterosklerozes sirds slimības (I251) — priekšlaicīga nāve pēc 4 gadu intensīvas daudzorgānu ārstēšanas.',
+  story2_title: '02 · Slimības gaita un aprūpe',
+  story2_text: 'Paciente tika <strong>uzņemta piecas reizes pirmajos 4 mēnešos</strong> (2013. marts–jūnijs), kas atspoguļo krīzes prezentāciju. Viņai nekavējoties tika uzsākta <strong>hemodialīze (Z491)</strong> — resursu ietilpīgākā nieru aizstājterapija — un saņemtas darbepoetīna alfa injekcijas dialīzes anēmijai par valsts izmaksām vairāk nekā <strong>€1300–€1750 par receptes ciklu</strong>. <strong>2013. gada jūnijā</strong> viņa cieta arteriālu trombemboliju apakšējās ekstremitātēs (I743) — kritiskākais akūtais notikums, kas prasīja 11 dienu hospitalizāciju un signalizēja par smagu sistēmisku aterosklerozi. <strong>2014. gads</strong> bija salīdzinoši stabils (nav uzņemšanu, 162 dialīzes vizītes). <strong>2015. gada martā</strong> viņa cieta <strong>atkārtotu miokarda infarktu (I229)</strong>, apstiprinot progresējošu koronāro slimību. Līdz <strong>2016. gadam</strong> stāvoklis strauji pasliktinājās ar 6 hospitalizācijām, jaunu <strong>priekškambaru mirdzēšanu (I480)</strong>, hiperparatireoīdismu (E211), kuņģa komplikācijām un koronāro stentu (Z955). Viņa nomira 2017. gada martā.',
+  story3_title: '03 · Aprūpes novērtējums — Iespējamās problēmas',
+  story3_text: '<strong>1. Nav dokumentētu statīnu vai antitrombotiskās terapijas.</strong> Neskatoties uz apstiprinātu aterosklerozi (I709, 2013), išēmisku sirds slimību un atkārtotu MI 2015. gadā — datos nav redzams <em>neviens statīns (C10A), aspirīns (B01AC06), antikoagulants</em> medikamentu ierakstos. Tā ir būtiska nepilnība: pēc-MI vadlīnijas prasa antitrombocītu + statīnu terapiju.<br><br><strong>2. Arteriālā tromboze 2013. gadā nav novērsta pēc notikuma.</strong> Pēc I743 (apakšējo ekstremitāšu trombozes) receptēs nav redzams antikoagulants — neparasti augsta vaskulārā riska dialīzes pacientei.<br><br><strong>3. Priekšlaicīga nāve 57 gadu vecumā.</strong> Vecums ir pārsteidzoši jauns HNS 5. stadijai + MI. Rodas jautājums: vai agrāka hipertensijas kontrole vai nieru nosūtīšana būtu mainījusi trajektoriju?<br><br><strong>4. Lieliska finansiālā pieejamība.</strong> Paciente maksāja tikai €150 par zālēm €21 379 vērtībā 4 gadu laikā — Latvijas valsts kompensēja 99,3%. Tas ir pozitīvs konstatējums: finansiālie šķēršļi netraucēja piekļuvi dzīvību uzturošai terapijai.',
+  story4_title: '04 · Galvenie skaitļi prezentācijai',
+  story4_text: '<strong>679 veselības aprūpes kontakti</strong> 4 gados — aptuveni <strong>170 gadā</strong> jeb vairāk nekā <strong>3 nedēļā</strong>, katru nedēļu, 4 gadus. Gandrīz visi (586/624 ambulatorie) bija <strong>nefroloģijas vizītes = hemodialīzes sesijas</strong>. Valsts iztērēja <strong>€21 229 tikai zālēm</strong> — gandrīz pilnībā darbepoetīnam alfa (HNS anēmija). Hospitalizācijas izmaksas nav iekļautas. Šī paciente atspoguļo ārkārtējo resursu slogu, ko rada terminālā nieru mazspēja kopā ar kardiovaskulārām blakusslimībām vidēja vecuma sievietei, kura galu galā nomira priekšlaicīgi.',
+  sec_quality: 'Aprūpes kvalitātes novērtējums',
+  card_worked_well: 'Kas darbojās labi',
+  assess1_title: 'Tūlītēja dialīzes uzsākšana',
+  assess1_text: 'Hemodialīze (Z491) uzsākta pirmajā kontaktā 2013. gada martā. Dzīvību uzturošā terapija netika aizkavēta — atbilstoša un savlaicīga HNS 5. stadijai.',
+  assess2_title: 'Konsekventa anēmijas ārstēšana',
+  assess2_text: 'Darbepoetīns alfa izrakstīts nepārtraukti 2013–2016 ar 100% valsts kompensāciju. Kalcitriols un vēlāk kalcija acetāts pareizi risina HNS-minerālu kaulu slimības triādi.',
+  assess3_title: 'Lieliska valsts kompensācija',
+  assess3_text: 'Paciente maksāja tikai €149,57 4 gadu laikā par zālēm €21 379 vērtībā. Finansiālie šķēršļi tika praktiski novērsti ar kompensācijas sistēmu.',
+  assess4_title: 'Regulāra speciālista novērošana',
+  assess4_text: 'Konsekventa nefroloģijas apmeklēšana (586 vizītes). Daudzdisciplīnu iesaiste 2015. gadā: sirds kateterizācija, radioloģija, asinsvadu ķirurģijas konsultācija.',
+  card_concerns: 'Bažas un nepilnības',
+  concern1_title: 'Trūkst sekundārās profilakses pēc MI',
+  concern1_text: 'Nav redzami statīni (C10A), antitrombocītu līdzekļi (B01AC) zāļu datos pēc 2015. gada MI. Uz pierādījumiem balstīta pēc-MI terapija šķiet neesoša vai nereģistrēta.',
+  concern2_title: 'Strauja daudzorgānu pasliktināšanās 2016. gadā',
+  concern2_text: '6 uzņemšanas 8 mēnešos. Jauna priekškambaru mirdzēšana, hiperparatireoīdisms, kuņģa-zarnu trakta komplikācijas — liecina, ka aprūpes koordinācija varēja būt pārslogota.',
+  concern3_title: 'Nav antikoagulācijas pēc trombembolijas (2013)',
+  concern3_text: 'Pēc apakšējo ekstremitāšu arteriālās trombozes (I743, 11 dienas) nav dokumentēts antikoagulants. Dialīzes pacientei, kurai vēlāk parādās PM, tas ir klīniski nozīmīgi.',
+  concern4_title: 'Priekšlaicīga nāve — Sistēmiska mazspēja',
+  concern4_text: 'Nāve 57 gadu vecumā no aterosklerozes sirds slimības. Pilns kardiovaskulārais risks netika kontrolēts, neskatoties uz adekvātu nieru aprūpi. Rodas jautājums par starpspecialitāšu koordināciju.',
+  sec_ai: 'AI izmantošana un salīdzinājums',
+  ai1_title: '05 · Kas tika jautāts AI',
+  ai1_text: 'Pilna anonimizēta P-355 pacienta datu tabula tika iesniegta AI (Claude) ar šādu uzdevumu: <em>"Sakārtojiet notikumus hronoloģiskā secībā, vienkāršā valodā izskaidrojiet galvenās diagnozes un medikamentus, apkopojiet pacienta stāstu laika gaitā un īsi komentējiet, vai aprūpes gaita šķiet loģiska un pietiekama."</em> AI tika arī lūgts izveidot vizuālu paneli, atšifrēt visus ICD-10 un ATC kodus un novērtēt aprūpes kvalitātes nepilnības.',
+  ai2_title: '06 · Kur AI sakrita ar manuālo analīzi',
+  ai2_text: '<strong>1. Pacienta pamatstāsts.</strong> AI pareizi identificēja centrālo stāstu: vidēja vecuma sieviete ar terminālā nieru mazspēju hemodialīzē, sarežģītu ar progresējošu kardiovaskulāru slimību, kas noveda pie priekšlaicīgas nāves.<br><br><strong>2. Trūkstošā sekundārā profilakse.</strong> AI atzīmēja statīnu un antitrombocītu terapijas neesamību pēc MI — to pašu kritisko nepilnību, kas identificēta manuālajā analīzē.<br><br><strong>3. Resursu slogs.</strong> AI precīzi aprēķināja ārkārtējo veselības aprūpes izmantošanu (679 kontakti, €21 229 zāļu izmaksas) un identificēja darbepoetīnu alfa kā galveno izmaksu virzītāju.',
+  ai3_title: '07 · Kur AI atšķīrās vai bija ierobežots',
+  ai3_text: '<strong>1. Klīniskā nianse.</strong> AI apstrādāja visus ICD-10 kodus vienādi, nenosvērot, kuras diagnozes bija klīniski dominējošas pret administratīviem kodēšanas artefaktiem. Manuālā pārskatīšana labāk atšķīra primāros virzītājus no sekundārajiem kodiem.<br><br><strong>2. Latvijas veselības aprūpes konteksts.</strong> AI trūka izpratnes par Latvijas kompensācijas sistēmas specifiku — piem., kāpēc noteiktas zāles parādās kā 75% pret 100% kompensētām un ko tas nozīmē par pacienta slimības klasifikāciju.<br><br><strong>3. Laika argumentācija.</strong> AI sākotnēji prezentēja notikumus vienkāršā sarakstā, neizceļot kritisko paātrināšanās modeli: stabils 2014 → MI 2015 → strauja pasliktināšanās 2016. Stāsta loks prasīja cilvēka interpretāciju efektīvai nodošanai.',
+  ai4_title: '08 · Galvenais AI secinājums',
+  ai4_text: 'Visvērtīgākais AI ieguldījums bija <strong>sistemātiska kodu atšifrēšana plašā mērogā</strong> — desmitiem ICD-10 un ATC kodu tūlītēja tulkošana, kas manuāli prasītu ievērojamu laiku. Tomēr <strong>klīniskā interpretācija un aprūpes kvalitātes novērtējums</strong> prasīja cilvēka medicīniskās zināšanas pareizai kontekstualizācijai. AI ir spēcīgs datu apstrādes rīks, bet neaizstāj klīnisko domāšanu.',
+  footer1: 'PACIENTS P-355 · ANONIMIZĒTS · MI REĢISTRS LATVIJA 2014–2017',
+  footer2: 'Ģenerēts no: Anonimyzed Patient data EN MI_2014-2017 A2.xlsx + ClassifiersA2.xlsx',
+  footer3: 'KONFIDENCIĀLI — TIKAI IZGLĪTĪBAS MĒRĶIEM',
+}
+};
+
+let currentLang = localStorage.getItem('dashLang') || 'en';
+
+function toggleLanguage() {
+  currentLang = currentLang === 'en' ? 'lv' : 'en';
+  localStorage.setItem('dashLang', currentLang);
+  applyLanguage();
+}
+
+function applyLanguage() {
+  const toggle = document.getElementById('langToggle');
+  const enLabel = document.getElementById('langEN');
+  const lvLabel = document.getElementById('langLV');
+  if (currentLang === 'lv') {
+    toggle.classList.add('lv');
+    enLabel.classList.remove('active');
+    lvLabel.classList.add('active');
+    document.getElementById('htmlRoot').lang = 'lv';
+  } else {
+    toggle.classList.remove('lv');
+    enLabel.classList.add('active');
+    lvLabel.classList.remove('active');
+    document.getElementById('htmlRoot').lang = 'en';
+  }
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (T[currentLang] && T[currentLang][key]) {
+      el.innerHTML = T[currentLang][key];
+    }
+  });
+}
+
+// ======= COLLAPSIBLE SECTIONS =======
+function toggleSection(divider) {
+  divider.classList.toggle('collapsed');
+  const content = divider.nextElementSibling;
+  if (content && content.classList.contains('collapsible-content')) {
+    content.classList.toggle('collapsed');
+  }
+}
+
+// ======= CHRONOLOGICAL VISUAL =======
+function buildChronoVisual() {
+  const container = document.getElementById('chronoVisual');
+  if (!container) return;
+
+  const startDate = new Date(2013, 2, 1);
+  const endDate = new Date(2017, 3, 1);
+  const totalMs = endDate - startDate;
+
+  function dateToPercent(d) {
+    return ((d - startDate) / totalMs) * 100;
+  }
+
+  const events = [
+    { date: new Date(2013, 2, 20), color: '#f97316', critical: false, label: 'Mar 2013: First admission — I110 Hypertensive heart disease + heart failure', labelLv: '2013. marts: Pirmā uzņemšana — I110 Hipertensīva sirds slimība + sirds mazspēja' },
+    { date: new Date(2013, 3, 14), color: '#f97316', critical: false, label: 'Apr 2013: Hypertension — I10, CKD escalating', labelLv: '2013. apr: Hipertensija — I10, HNS progresē' },
+    { date: new Date(2013, 4, 8), color: '#f97316', critical: false, label: 'May 2013: I120 Hypertensive renal disease', labelLv: '2013. maijs: I120 Hipertensīva nieru slimība' },
+    { date: new Date(2013, 5, 4), color: '#f97316', critical: false, label: 'Jun 2013: Hypertension + atherosclerosis', labelLv: '2013. jūn: Hipertensija + ateroskleroze' },
+    { date: new Date(2013, 5, 18), color: '#ef4444', critical: true, label: 'Jun 2013: CRITICAL — I743 Arterial thromboembolism (11 days)', labelLv: '2013. jūn: KRITISKS — I743 Arteriāla trombembolija (11 dienas)' },
+    { date: new Date(2013, 6, 1), color: '#06d6a0', critical: false, label: 'Jul 2013: Antihypertensives started (moxonidine, lercanidipine, fosinopril, doxazosin)', labelLv: '2013. jūl: Uzsākti antihipertensīvie (moksonidīns, lerkanidipīns, fozinoprils, doksazosīns)' },
+    { date: new Date(2015, 2, 19), color: '#ef4444', critical: true, label: 'Mar 2015: CRITICAL — I229 Subsequent Myocardial Infarction', labelLv: '2015. marts: KRITISKS — I229 Atkārtots miokarda infarkts' },
+    { date: new Date(2015, 8, 1), color: '#06d6a0', critical: false, label: 'Sep 2015: Calcium acetate added (phosphate binder)', labelLv: '2015. sept: Pievienots kalcija acetāts (fosfātu saistītājs)' },
+    { date: new Date(2016, 4, 14), color: '#f97316', critical: false, label: 'May 2016: Hospitalisation — I120', labelLv: '2016. maijs: Hospitalizācija — I120' },
+    { date: new Date(2016, 7, 2), color: '#f97316', critical: false, label: 'Aug 2016: Hospitalisation — anaemia + hyperparathyroidism', labelLv: '2016. aug: Hospitalizācija — anēmija + hiperparatireoīdisms' },
+    { date: new Date(2016, 7, 31), color: '#a855f7', critical: false, label: 'Aug 2016: NEW — I480 Atrial fibrillation + Z955 Coronary stent', labelLv: '2016. aug: JAUNS — I480 Priekškambaru mirdzēšana + Z955 Koronārais stents' },
+    { date: new Date(2016, 9, 26), color: '#f97316', critical: false, label: 'Oct 2016: Hospitalisation — gastric complications', labelLv: '2016. okt: Hospitalizācija — kuņģa komplikācijas' },
+    { date: new Date(2016, 11, 9), color: '#f97316', critical: false, label: 'Dec 2016: Hospitalisation — I120', labelLv: '2016. dec: Hospitalizācija — I120' },
+    { date: new Date(2017, 2, 27), color: '#ef4444', critical: true, label: '27 Mar 2017: DEATH — I251 Atherosclerotic heart disease', labelLv: '2017. gada 27. marts: NĀVE — I251 Aterosklerozes sirds slimība' },
+  ];
+
+  let html = '<div class="chrono-axis">';
+
+  for (let y = 2013; y <= 2017; y++) {
+    const pct = dateToPercent(new Date(y, 0, 1));
+    if (pct >= 0 && pct <= 100) {
+      html += '<div class="chrono-year-tick" style="left:' + pct + '%;"></div>';
+      html += '<div class="chrono-year-label" style="left:' + pct + '%;">' + y + '</div>';
+    }
+  }
+
+  events.forEach(ev => {
+    const pct = dateToPercent(ev.date);
+    const lbl = currentLang === 'lv' ? ev.labelLv : ev.label;
+    html += '<div class="chrono-event' + (ev.critical ? ' critical' : '') + '" style="left:' + pct + '%;background:' + ev.color + ';color:' + ev.color + ';">';
+    html += '<div class="chrono-tooltip">' + lbl + '</div>';
+    html += '</div>';
+  });
+
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+// ======= GANTT MEDICATION CHART =======
+function buildGanttChart() {
+  const container = document.getElementById('ganttContainer');
+  if (!container) return;
+
+  const startDate = new Date(2013, 2, 1);
+  const endDate = new Date(2017, 3, 1);
+  const totalMs = endDate - startDate;
+
+  function dateToPercent(d) {
+    return ((d - startDate) / totalMs) * 100;
+  }
+
+  const meds = [
+    { name: 'Darbepoetin alfa', start: new Date(2013, 2, 1), end: new Date(2016, 8, 30), color: '#ef4444' },
+    { name: 'Calcitriol', start: new Date(2013, 2, 1), end: new Date(2016, 8, 30), color: '#a855f7' },
+    { name: 'Fosinopril', start: new Date(2013, 6, 1), end: new Date(2016, 4, 30), color: '#00d4ff' },
+    { name: 'Moxonidine', start: new Date(2013, 6, 1), end: new Date(2016, 1, 28), color: '#ffd166' },
+    { name: 'Lercanidipine', start: new Date(2013, 6, 1), end: new Date(2016, 0, 31), color: '#f97316' },
+    { name: 'Doxazosin', start: new Date(2013, 9, 1), end: new Date(2016, 1, 28), color: '#3b82f6' },
+    { name: 'Ca Acetate', start: new Date(2015, 8, 1), end: new Date(2015, 10, 30), color: '#06d6a0' },
+  ];
+
+  let html = '';
+  meds.forEach(med => {
+    const leftPct = dateToPercent(med.start);
+    const widthPct = dateToPercent(med.end) - leftPct;
+    html += '<div class="gantt-row">';
+    html += '<div class="gantt-label">' + med.name + '</div>';
+    html += '<div class="gantt-track">';
+    html += '<div class="gantt-bar" style="left:' + leftPct + '%;width:' + widthPct + '%;background:' + med.color + ';" title="' + med.name + '"></div>';
+    html += '</div>';
+    html += '</div>';
+  });
+
+  container.innerHTML = html;
+}
+
+// ======= ANIMATED COUNTERS =======
+function animateCounters() {
+  const counters = document.querySelectorAll('[data-count]');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting && !entry.target.dataset.animated) {
+        entry.target.dataset.animated = 'true';
+        const target = parseInt(entry.target.dataset.count);
+        const prefix = entry.target.dataset.prefix || '';
+        const isCurrency = entry.target.dataset.format === 'currency';
+        const duration = 1500;
+        const startTime = performance.now();
+
+        function update(currentTime) {
+          const elapsed = currentTime - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          const current = Math.round(eased * target);
+          if (isCurrency) {
+            entry.target.textContent = prefix + current.toLocaleString();
+          } else {
+            entry.target.textContent = current;
+          }
+          if (progress < 1) requestAnimationFrame(update);
+        }
+        requestAnimationFrame(update);
+      }
+    });
+  }, { threshold: 0.3 });
+
+  counters.forEach(c => observer.observe(c));
+}
+
+// ======= SCROLL REVEAL =======
+function initScrollReveal() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => {
+          entry.target.classList.add('revealed');
+        }, i * 80);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.reveal-on-scroll').forEach(el => observer.observe(el));
+}
+
+// ======= CHARTS =======
+
+// 1. Visits by Year
+new Chart(document.getElementById('visitsChart'), {
+  type: 'bar',
+  data: {
+    labels: ['2013','2014','2015','2016','2017'],
+    datasets: [{
+      label: 'Outpatient Visits',
+      data: [102,162,176,155,29],
+      backgroundColor: ['rgba(168,85,247,0.6)','rgba(168,85,247,0.6)','rgba(168,85,247,0.8)','rgba(168,85,247,0.6)','rgba(168,85,247,0.3)'],
+      borderColor: '#a855f7',
+      borderWidth: 1,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', font: { family: 'IBM Plex Mono', size: 11 } } },
+      y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', font: { family: 'IBM Plex Mono', size: 10 } } }
+    }
+  }
+});
+
+// 2. Specialty distribution (doughnut)
+new Chart(document.getElementById('specChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Nephrology (HD)', 'Lab physician', 'GP', 'Other'],
+    datasets: [{
+      data: [586, 15, 15, 8],
+      backgroundColor: ['rgba(0,212,255,0.7)','rgba(168,85,247,0.7)','rgba(6,214,160,0.7)','rgba(255,209,102,0.7)'],
+      borderColor: '#111827',
+      borderWidth: 3,
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '65%',
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { color: '#94a3b8', font: { family: 'IBM Plex Sans', size: 11 }, padding: 12, boxWidth: 10 }
+      }
+    }
+  }
+});
+
+// 3. Hospitalisations per year
+new Chart(document.getElementById('hospChart'), {
+  type: 'bar',
+  data: {
+    labels: ['2013','2014','2015','2016','2017'],
+    datasets: [{
+      label: 'Hospitalisations',
+      data: [5, 0, 1, 6, 0],
+      backgroundColor: (ctx) => {
+        const v = ctx.raw;
+        if (v >= 5) return 'rgba(239,68,68,0.7)';
+        if (v >= 1) return 'rgba(249,115,22,0.7)';
+        return 'rgba(34,197,94,0.3)';
+      },
+      borderColor: (ctx) => {
+        const v = ctx.raw;
+        if (v >= 5) return '#ef4444';
+        if (v >= 1) return '#f97316';
+        return '#22c55e';
+      },
+      borderWidth: 1
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', font: { family: 'IBM Plex Mono', size: 11 } } },
+      y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', font: { family: 'IBM Plex Mono', size: 10 }, stepSize: 1 }, min: 0, max: 7 }
+    }
+  }
+});
+
+// 4. Drug cost pie
+new Chart(document.getElementById('medCostChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Darbepoetin alfa', 'Calcitriol', 'Fosinopril', 'Calcium acetate', 'Moxonidine', 'Lercanidipine', 'Doxazosin'],
+    datasets: [{
+      data: [20377, 530, 117, 67, 60, 39, 38],
+      backgroundColor: [
+        'rgba(239,68,68,0.75)',
+        'rgba(168,85,247,0.75)',
+        'rgba(0,212,255,0.75)',
+        'rgba(6,214,160,0.75)',
+        'rgba(255,209,102,0.75)',
+        'rgba(249,115,22,0.75)',
+        'rgba(59,130,246,0.75)'
+      ],
+      borderColor: '#111827',
+      borderWidth: 3,
+      hoverOffset: 10
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '55%',
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { color: '#94a3b8', font: { family: 'IBM Plex Sans', size: 10 }, padding: 8, boxWidth: 10 }
+      },
+      tooltip: {
+        callbacks: {
+          label: (ctx) => ` €${ctx.raw.toLocaleString()} (${((ctx.raw/21228)*100).toFixed(1)}%)`
+        }
+      }
+    }
+  }
+});
+
+// 5. Rx over time (line)
+new Chart(document.getElementById('rxTimeChart'), {
+  type: 'line',
+  data: {
+    labels: ['Mar-13','Jul-13','Oct-13','Jan-14','May-14','Sep-14','Dec-14','Mar-15','May-15','Jun-15','Aug-15','Sep-15','Nov-15','Jan-16','Feb-16','May-16','Sep-16'],
+    datasets: [
+      {
+        label: 'Darbepoetin alfa',
+        data: [1336,1336,1336,1752,1752,1336,1336,1336,1336,null,null,1336,1336,null,1752,1752,1336],
+        borderColor: '#ef4444',
+        backgroundColor: 'rgba(239,68,68,0.1)',
+        tension: 0.4,
+        fill: true,
+        pointRadius: 3
+      },
+      {
+        label: 'Other drugs (total)',
+        data: [41,43,98,null,41,41,41,41,40,16,12,74,74,35,41,41,null],
+        borderColor: '#a855f7',
+        backgroundColor: 'transparent',
+        tension: 0.4,
+        borderDash: [4,3],
+        pointRadius: 2
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 10 } }
+    },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { size: 9 }, maxRotation: 45 } },
+      y: {
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { color: '#64748b', font: { size: 9 }, callback: v => '€'+v }
+      }
+    }
+  }
+});
+
+// ======= INIT ON LOAD =======
+window.addEventListener('load', () => {
+  // Animate bar fills
+  document.querySelectorAll('.med-bar-fill').forEach((el, i) => {
+    const w = el.style.width;
+    el.style.width = '0%';
+    setTimeout(() => { el.style.width = w; }, 300 + i * 80);
+  });
+
+  // Apply saved language
+  applyLanguage();
+
+  // Build chronological visual
+  buildChronoVisual();
+  buildGanttChart();
+
+  // Animated counters
+  animateCounters();
+
+  // Scroll reveal
+  initScrollReveal();
+
+  // Add collapse icons to section dividers that don't have them yet
+  document.querySelectorAll('.section-divider').forEach(div => {
+    if (!div.querySelector('.collapse-icon')) {
+      const icon = document.createElement('span');
+      icon.className = 'collapse-icon';
+      icon.innerHTML = '&#9660;';
+      div.appendChild(icon);
+      div.onclick = function() { toggleSection(this); };
+    }
+  });
+});
+</script>
+</body>
+</html>

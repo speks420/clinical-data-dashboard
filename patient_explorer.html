@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MI Patient Explorer — Latvia 2013–2017</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="all_patients_data.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0e1a; --surface:#111827; --surface2:#1a2235; --surface3:#0f1829;
+  --border:#1e2d45; --border2:#243656;
+  --accent:#00d4ff; --accent2:#ff6b6b; --accent3:#ffd166; --accent4:#06d6a0;
+  --text:#e2e8f0; --text-dim:#64748b; --text-muted:#94a3b8;
+  --red:#ef4444; --orange:#f97316; --yellow:#eab308; --green:#22c55e;
+  --blue:#3b82f6; --purple:#a855f7;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,212,255,0.012) 2px,rgba(0,212,255,0.012) 4px);pointer-events:none;z-index:9999;}
+
+/* LOADING */
+#loading{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:99999;}
+.loader-bar{width:300px;height:3px;background:var(--border);margin:20px 0;}
+.loader-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--purple));transition:width 0.3s;}
+.loader-text{font-family:'IBM Plex Mono',monospace;font-size:0.8rem;color:var(--text-dim);letter-spacing:2px;}
+
+/* TOP NAV */
+.topbar{background:linear-gradient(135deg,#0d1b2e,#1a0a2e);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:1000;}
+.topbar-inner{max-width:1600px;margin:0 auto;padding:0 32px;display:flex;align-items:center;gap:0;}
+.logo{font-family:'IBM Plex Mono',monospace;font-size:1rem;font-weight:600;color:var(--accent);padding:18px 24px 18px 0;border-right:1px solid var(--border);letter-spacing:2px;white-space:nowrap;}
+.logo span{color:var(--text-dim);font-weight:400;}
+.nav-tabs{display:flex;flex:1;padding:0 24px;gap:0;}
+.nav-tab{padding:18px 24px;font-size:0.78rem;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);cursor:pointer;border-bottom:3px solid transparent;transition:all 0.2s;white-space:nowrap;}
+.nav-tab:hover{color:var(--text);}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:12px;padding:14px 0;}
+.btn{font-family:'IBM Plex Mono',monospace;font-size:0.72rem;font-weight:600;letter-spacing:1px;padding:8px 16px;border:1px solid var(--border);background:transparent;color:var(--text-muted);cursor:pointer;transition:all 0.2s;text-transform:uppercase;}
+.btn:hover{border-color:var(--accent);color:var(--accent);}
+.btn-accent{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,0.08);}
+.btn-accent:hover{background:rgba(0,212,255,0.15);}
+.btn-purple{border-color:var(--purple);color:var(--purple);background:rgba(168,85,247,0.08);}
+.btn-purple:hover{background:rgba(168,85,247,0.15);}
+
+/* PAGES */
+.page{display:none;max-width:1600px;margin:0 auto;padding:32px;}
+.page.active{display:block;}
+
+/* SECTION */
+.section-divider{display:flex;align-items:center;gap:16px;margin:32px 0 20px;font-size:0.68rem;font-weight:600;letter-spacing:4px;text-transform:uppercase;color:var(--text-dim);}
+.section-divider::before{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent);}
+.section-divider::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--border));}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);padding:22px;}
+.card-title{font-size:0.68rem;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--text-dim);margin-bottom:18px;display:flex;align-items:center;gap:10px;}
+.card-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);flex-shrink:0;}
+
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:28px;}
+.kpi-card{background:var(--surface);border:1px solid var(--border);padding:18px 14px;position:relative;overflow:hidden;}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--kpi-color,var(--accent));}
+.kpi-label{font-size:0.67rem;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px;}
+.kpi-value{font-family:'IBM Plex Mono',monospace;font-size:2rem;font-weight:600;color:var(--kpi-color,var(--accent));line-height:1;}
+.kpi-sub{font-size:0.7rem;color:var(--text-muted);margin-top:6px;line-height:1.4;}
+
+/* GRIDS */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-bottom:20px;}
+.grid-4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:20px;margin-bottom:20px;}
+.grid-main{display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-bottom:20px;}
+
+.chart-wrap{position:relative;height:220px;}
+.chart-wrap-sm{position:relative;height:170px;}
+.chart-wrap-lg{position:relative;height:280px;}
+
+/* FUN FACTS */
+.fun-facts{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px;}
+.fun-fact{background:linear-gradient(135deg,var(--surface2),var(--surface));border:1px solid var(--border);padding:20px;position:relative;overflow:hidden;}
+.fun-fact::after{content:attr(data-emoji);position:absolute;right:12px;bottom:8px;font-size:2.4rem;opacity:0.12;}
+.fun-fact-label{font-size:0.67rem;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px;}
+.fun-fact-value{font-family:'IBM Plex Mono',monospace;font-size:1.5rem;font-weight:600;color:var(--accent3);line-height:1.1;margin-bottom:4px;}
+.fun-fact-desc{font-size:0.75rem;color:var(--text-muted);line-height:1.4;}
+
+/* TAG */
+.tag{font-family:'IBM Plex Mono',monospace;font-size:0.65rem;padding:2px 8px;background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.2);color:var(--accent);letter-spacing:1px;}
+.tag.red{background:rgba(239,68,68,0.08);border-color:rgba(239,68,68,0.3);color:var(--red);}
+.tag.green{background:rgba(34,197,94,0.08);border-color:rgba(34,197,94,0.3);color:var(--green);}
+.tag.yellow{background:rgba(234,179,8,0.08);border-color:rgba(234,179,8,0.3);color:var(--yellow);}
+.tag.purple{background:rgba(168,85,247,0.08);border-color:rgba(168,85,247,0.3);color:var(--purple);}
+
+/* ===== PAGE 2 — BROWSER ===== */
+.browser-toolbar{display:flex;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wrap;}
+.search-box{flex:1;min-width:240px;max-width:360px;position:relative;}
+.search-box input{width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:0.85rem;padding:10px 14px 10px 38px;outline:none;transition:border-color 0.2s;}
+.search-box input:focus{border-color:var(--accent);}
+.search-box::before{content:'⌕';position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-dim);font-size:1.1rem;pointer-events:none;}
+.filter-chips{display:flex;gap:8px;flex-wrap:wrap;}
+.chip{font-family:'IBM Plex Mono',monospace;font-size:0.68rem;font-weight:600;letter-spacing:1px;padding:6px 12px;border:1px solid var(--border);background:transparent;color:var(--text-dim);cursor:pointer;transition:all 0.15s;text-transform:uppercase;}
+.chip:hover{border-color:var(--accent);color:var(--accent);}
+.chip.active{background:rgba(0,212,255,0.12);border-color:var(--accent);color:var(--accent);}
+.chip.red.active{background:rgba(239,68,68,0.12);border-color:var(--red);color:var(--red);}
+.chip.green.active{background:rgba(34,197,94,0.12);border-color:var(--green);color:var(--green);}
+.chip.purple.active{background:rgba(168,85,247,0.12);border-color:var(--purple);color:var(--purple);}
+
+.leaderboard-tabs{display:flex;gap:0;margin-bottom:0;border-bottom:1px solid var(--border);}
+.lb-tab{font-family:'IBM Plex Mono',monospace;font-size:0.7rem;font-weight:600;letter-spacing:1px;padding:10px 18px;border:1px solid transparent;border-bottom:none;color:var(--text-dim);cursor:pointer;transition:all 0.15s;text-transform:uppercase;margin-bottom:-1px;}
+.lb-tab:hover{color:var(--text);}
+.lb-tab.active{background:var(--surface);border-color:var(--border);border-bottom-color:var(--surface);color:var(--accent);}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;max-height:520px;overflow-y:auto;}
+table.data-table{width:100%;border-collapse:collapse;font-size:0.82rem;}
+table.data-table th{font-size:0.65rem;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);font-weight:600;padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);background:var(--surface3);position:sticky;top:0;z-index:2;cursor:pointer;white-space:nowrap;user-select:none;}
+table.data-table th:hover{color:var(--accent);}
+table.data-table th .sort-arrow{display:inline-block;margin-left:4px;opacity:0.4;font-size:0.7rem;}
+table.data-table th.sorted .sort-arrow{opacity:1;color:var(--accent);}
+table.data-table td{padding:9px 12px;border-bottom:1px solid rgba(30,45,69,0.4);color:var(--text-muted);vertical-align:middle;}
+table.data-table tr.deceased-row{background:rgba(239,68,68,0.03);}
+table.data-table tr.deceased-young{background:rgba(239,68,68,0.07);}
+table.data-table tr.alive-row{background:rgba(34,197,94,0.02);}
+table.data-table tr:hover td{background:rgba(0,212,255,0.04);color:var(--text);cursor:pointer;}
+.mono{font-family:'IBM Plex Mono',monospace;}
+.view-btn{font-family:'IBM Plex Mono',monospace;font-size:0.65rem;font-weight:600;padding:4px 10px;border:1px solid var(--accent);background:rgba(0,212,255,0.06);color:var(--accent);cursor:pointer;letter-spacing:1px;transition:all 0.15s;text-transform:uppercase;}
+.view-btn:hover{background:rgba(0,212,255,0.15);}
+.table-info{font-family:'IBM Plex Mono',monospace;font-size:0.72rem;color:var(--text-dim);padding:8px 0;}
+
+/* ===== PAGE 3 — DETAIL ===== */
+.detail-header{background:linear-gradient(135deg,#0d1b2e,#1a0a2e);border:1px solid var(--border);padding:24px 32px;margin-bottom:24px;position:relative;overflow:hidden;}
+.detail-header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),var(--purple),var(--accent2),transparent);}
+.detail-header-grid{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:32px;}
+.pid-badge{background:linear-gradient(135deg,var(--accent),#0077ff);color:#000;font-family:'IBM Plex Mono',monospace;font-size:1.4rem;font-weight:600;padding:10px 20px;clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);letter-spacing:2px;}
+.pid-badge.deceased{background:linear-gradient(135deg,#ef4444,#b91c1c);}
+.detail-nav{display:flex;align-items:center;gap:8px;}
+
+/* TIMELINE for detail */
+.timeline{position:relative;padding-left:28px;}
+.timeline::before{content:'';position:absolute;left:8px;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--accent) 0%,var(--purple) 50%,var(--accent2) 100%);}
+.tl-item{position:relative;margin-bottom:16px;padding:12px 14px;background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--item-color,var(--accent));transition:all 0.15s;}
+.tl-item:hover{border-color:var(--item-color,var(--accent));transform:translateX(3px);}
+.tl-item::before{content:'';position:absolute;left:-22px;top:50%;transform:translateY(-50%);width:10px;height:10px;border-radius:50%;background:var(--item-color,var(--accent));box-shadow:0 0 8px var(--item-color,var(--accent));border:2px solid var(--bg);}
+.tl-date{font-family:'IBM Plex Mono',monospace;font-size:0.7rem;color:var(--item-color,var(--accent));font-weight:600;margin-bottom:3px;}
+.tl-title{font-size:0.88rem;font-weight:600;color:var(--text);margin-bottom:3px;}
+.tl-detail{font-size:0.77rem;color:var(--text-muted);line-height:1.5;}
+
+/* NARRATIVE */
+.narrative{background:var(--surface2);border:1px solid var(--border);border-left:4px solid var(--accent);padding:18px 22px;margin-bottom:14px;}
+.narrative h3{font-size:0.67rem;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;}
+.narrative p{font-size:0.88rem;line-height:1.8;color:var(--text-muted);}
+.narrative p strong{color:var(--text);}
+.narrative.warn{border-left-color:var(--accent2);}
+.narrative.warn h3{color:var(--accent2);}
+.narrative.info{border-left-color:var(--accent3);}
+.narrative.info h3{color:var(--accent3);}
+
+/* SIMILAR PATIENTS */
+.similar-card{background:var(--surface2);border:1px solid var(--border);padding:12px 16px;cursor:pointer;transition:all 0.15s;display:flex;gap:14px;align-items:center;}
+.similar-card:hover{border-color:var(--accent);transform:translateX(3px);}
+.similar-pid{font-family:'IBM Plex Mono',monospace;font-size:0.9rem;font-weight:600;color:var(--accent);min-width:70px;}
+
+/* HOSP TABLE */
+.hosp-table{width:100%;border-collapse:collapse;font-size:0.8rem;}
+.hosp-table th{font-size:0.63rem;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);font-weight:600;padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);}
+.hosp-table td{padding:8px 10px;border-bottom:1px solid rgba(30,45,69,0.4);color:var(--text-muted);vertical-align:top;}
+.hosp-table tr:hover td{background:rgba(0,212,255,0.03);}
+.code-cell{font-family:'IBM Plex Mono',monospace;font-size:0.75rem;color:var(--accent);}
+
+/* MED ROWS */
+.med-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+.med-row:last-child{border-bottom:none;}
+.med-atc{font-family:'IBM Plex Mono',monospace;font-size:0.7rem;color:var(--accent);min-width:76px;background:rgba(0,212,255,0.07);padding:3px 7px;text-align:center;}
+.med-name{flex:1;font-size:0.86rem;font-weight:600;color:var(--text);text-transform:capitalize;}
+.med-class-txt{font-size:0.7rem;color:var(--text-dim);}
+.cost-bar-wrap{flex:1.5;display:flex;flex-direction:column;gap:2px;}
+.cost-bar-label{font-size:0.63rem;color:var(--text-dim);display:flex;justify-content:space-between;}
+.cost-bar{height:5px;background:var(--border);}
+.cost-bar-fill{height:100%;transition:width 0.8s ease;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border2);}
+::-webkit-scrollbar-thumb:hover{background:var(--text-dim);}
+
+/* ANIMATIONS */
+@keyframes fadeInUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+.page.active > *{animation:fadeInUp 0.4s ease both;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.5;}}
+.pulse{animation:pulse 1.5s infinite;}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:60px;color:var(--text-dim);font-family:'IBM Plex Mono',monospace;font-size:0.85rem;}
+
+/* NO PRINT */
+@media print{.topbar,.detail-nav,.browser-toolbar{display:none;}}
+</style>
+</head>
+<body>
+
+<!-- LOADING SCREEN -->
+<div id="loading">
+  <div style="font-family:'IBM Plex Mono',monospace;font-size:1.4rem;color:var(--accent);letter-spacing:4px;margin-bottom:8px;">MI PATIENT EXPLORER</div>
+  <div style="font-family:'IBM Plex Mono',monospace;font-size:0.75rem;color:var(--text-dim);letter-spacing:2px;margin-bottom:24px;">LATVIA · 2013–2017 · 999 PATIENTS</div>
+  <div class="loader-bar"><div class="loader-fill" id="loaderFill"></div></div>
+  <div class="loader-text" id="loaderText">Loading patient data...</div>
+</div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="logo">MI<span>·</span>EXPLORER</div>
+    <nav class="nav-tabs">
+      <div class="nav-tab active" data-page="page1">Population Overview</div>
+      <div class="nav-tab" data-page="page2">Patient Browser</div>
+      <div class="nav-tab" data-page="page3" id="detailTab">Patient Detail</div>
+    </nav>
+    <div class="topbar-right">
+      <button class="btn btn-purple" id="randomBtn">&#9684; Random Patient</button>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:0.7rem;color:var(--text-dim);padding:0 8px;white-space:nowrap;">999 patients · 2013–2017</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ PAGE 1: OVERVIEW -->
+<div class="page active" id="page1">
+
+  <div class="kpi-row" id="cohortKpis"></div>
+
+  <div class="fun-facts" id="funFacts"></div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Age Distribution</div>
+      <div class="chart-wrap"><canvas id="ageChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:#a855f7;box-shadow:0 0 8px #a855f7;"></span>Sex & Outcome Split</div>
+      <div class="chart-wrap"><canvas id="sexOutcomeChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:#ffd166;box-shadow:0 0 8px #ffd166;"></span>Outcome by Age Group</div>
+      <div class="chart-wrap"><canvas id="outcomeAgeChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section-divider">Cohort Diagnosis Landscape</div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:#f97316;box-shadow:0 0 8px #f97316;"></span>Top 12 Diagnoses — All Patients</div>
+      <div class="chart-wrap-lg"><canvas id="diagChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:#06d6a0;box-shadow:0 0 8px #06d6a0;"></span>Top 12 Drugs Prescribed — Cohort</div>
+      <div class="chart-wrap-lg"><canvas id="drugChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section-divider">Leaderboards</div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:#ffd166;box-shadow:0 0 8px #ffd166;"></span>Top 10 by Total Episodes</div>
+      <div id="topActiveTable"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:#ef4444;box-shadow:0 0 8px #ef4444;"></span>Top 10 by State Drug Cost</div>
+      <div id="topExpensiveTable"></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:#f97316;box-shadow:0 0 8px #f97316;"></span>Most Hospitalisations (Top 10)</div>
+      <div id="topHospTable"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:#ef4444;box-shadow:0 0 8px #ef4444;"></span>Died Youngest — Under 60</div>
+      <div id="diedYoungestTable"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============================================================ PAGE 2: BROWSER -->
+<div class="page" id="page2">
+
+  <div class="browser-toolbar">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Search patient ID... (e.g. P-355)">
+    </div>
+    <div class="filter-chips">
+      <div class="chip" data-filter="all">All</div>
+      <div class="chip red" data-filter="deceased">Deceased</div>
+      <div class="chip green" data-filter="alive">Alive</div>
+      <div class="chip" data-filter="female">Female</div>
+      <div class="chip" data-filter="male">Male</div>
+      <div class="chip purple" data-filter="many_hosp">10+ Hosp.</div>
+      <div class="chip yellow" data-filter="high_cost">High Cost €5k+</div>
+      <div class="chip" data-filter="young_death">Died &lt;60</div>
+    </div>
+  </div>
+
+  <div class="leaderboard-tabs" id="lbTabs">
+    <div class="lb-tab active" data-sort="total" data-dir="-1">Most Episodes</div>
+    <div class="lb-tab" data-sort="hosp_count" data-dir="-1">Most Hospitalisations</div>
+    <div class="lb-tab" data-sort="state_cost" data-dir="-1">Most Expensive</div>
+    <div class="lb-tab" data-sort="visits_count" data-dir="-1">Most Visits</div>
+    <div class="lb-tab" data-sort="age_death_asc" data-dir="1">Died Youngest</div>
+    <div class="lb-tab" data-sort="age" data-dir="1">Youngest Patients</div>
+  </div>
+
+  <div class="card" style="border-top:none;padding:0 0 0 0;">
+    <div class="table-info" style="padding:10px 14px;" id="tableInfo">Showing all 999 patients</div>
+    <div class="table-wrap">
+      <table class="data-table" id="patientTable">
+        <thead>
+          <tr>
+            <th data-col="id">ID <span class="sort-arrow">↕</span></th>
+            <th data-col="sex">Sex <span class="sort-arrow">↕</span></th>
+            <th data-col="age">Age <span class="sort-arrow">↕</span></th>
+            <th data-col="outcome">Outcome <span class="sort-arrow">↕</span></th>
+            <th data-col="hosp_count">Hosp. <span class="sort-arrow">↕</span></th>
+            <th data-col="visits_count">Visits <span class="sort-arrow">↕</span></th>
+            <th data-col="meds_count">Rx <span class="sort-arrow">↕</span></th>
+            <th data-col="total">Total <span class="sort-arrow">↕</span></th>
+            <th data-col="state_cost">State Cost <span class="sort-arrow">↕</span></th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="patientTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============================================================ PAGE 3: DETAIL -->
+<div class="page" id="page3">
+  <div id="detailContent">
+    <div class="empty-state">Select a patient from the Browser to view their details,<br>or click "Random Patient" to explore a random case.</div>
+  </div>
+</div>
+
+<script>
+// ================================================================
+// GLOBALS
+// ================================================================
+let DATA = null;
+let PATIENTS = null;
+let COHORT = null;
+let currentSort = {col:'total', dir:-1};
+let activeFilter = 'all';
+let searchQuery = '';
+let filteredIds = [];
+let currentDetailId = null;
+let p1Charts = {};
+
+// ================================================================
+// BOOT — load JSON
+// ================================================================
+async function boot() {
+  const fill = document.getElementById('loaderFill');
+  const txt  = document.getElementById('loaderText');
+  fill.style.width = '30%';
+  txt.textContent = 'Loading patient data...';
+
+  // Data is loaded via <script src="all_patients_data.js"> as window.PATIENT_DATA
+  // Poll briefly in case script is still parsing
+  let attempts = 0;
+  const waitForData = () => {
+    attempts++;
+    fill.style.width = Math.min(30 + attempts * 10, 85) + '%';
+    if (window.PATIENT_DATA) {
+      DATA     = window.PATIENT_DATA;
+      PATIENTS = DATA.patients;
+      COHORT   = DATA.cohort;
+      fill.style.width = '100%';
+      txt.textContent  = 'Building dashboard...';
+      setTimeout(() => {
+        document.getElementById('loading').style.display = 'none';
+        initAll();
+      }, 150);
+    } else if (attempts < 50) {
+      setTimeout(waitForData, 100);
+    } else {
+      txt.textContent = 'ERROR: Could not find all_patients_data.js — make sure it is in the same folder as this HTML file.';
+    }
+  };
+  waitForData();
+}
+
+function initAll() {
+  initNav();
+  initPage1();
+  initPage2();
+  document.getElementById('randomBtn').addEventListener('click', goRandom);
+}
+
+// ================================================================
+// NAVIGATION
+// ================================================================
+function initNav() {
+  document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(tab.dataset.page).classList.add('active');
+    });
+  });
+}
+
+function showPage(pageId) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelector(`[data-page="${pageId}"]`).classList.add('active');
+  document.getElementById(pageId).classList.add('active');
+}
+
+// ================================================================
+// PAGE 1 — OVERVIEW
+// ================================================================
+function initPage1() {
+  renderCohortKpis();
+  renderFunFacts();
+  renderPage1Charts();
+  renderLeaderboardTables();
+}
+
+function renderCohortKpis() {
+  const c = COHORT;
+  const pct_deceased = ((c.deceased_count/c.total_patients)*100).toFixed(1);
+  const avg_eps = (c.total_episodes/c.total_patients).toFixed(0);
+  document.getElementById('cohortKpis').innerHTML = `
+    <div class="kpi-card" style="--kpi-color:#00d4ff;">
+      <div class="kpi-label">Total Patients</div>
+      <div class="kpi-value">${c.total_patients}</div>
+      <div class="kpi-sub">MI Registry Latvia<br>2013–2017</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#ef4444;">
+      <div class="kpi-label">Deceased</div>
+      <div class="kpi-value">${c.deceased_count}</div>
+      <div class="kpi-sub">${pct_deceased}% of cohort<br>Avg age at death: ${c.avg_death_age}</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#22c55e;">
+      <div class="kpi-label">Alive</div>
+      <div class="kpi-value">${c.alive_count}</div>
+      <div class="kpi-sub">${(100-parseFloat(pct_deceased)).toFixed(1)}% survived<br>to end of 2017</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#a855f7;">
+      <div class="kpi-label">Total Episodes</div>
+      <div class="kpi-value">${(c.total_episodes/1000).toFixed(1)}k</div>
+      <div class="kpi-sub">Avg ${avg_eps} per patient<br>hosp+visits+Rx</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#ffd166;">
+      <div class="kpi-label">State Drug Cost</div>
+      <div class="kpi-value" style="font-size:1.5rem;">€${(c.total_state_cost/1000).toFixed(0)}k</div>
+      <div class="kpi-sub">Total reimbursed<br>${c.total_hospitalisations} hosp. admissions</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#f97316;">
+      <div class="kpi-label">Female / Male</div>
+      <div class="kpi-value" style="font-size:1.5rem;">${c.female_count}/${c.male_count}</div>
+      <div class="kpi-sub">${((c.female_count/c.total_patients)*100).toFixed(0)}% female<br>${((c.male_count/c.total_patients)*100).toFixed(0)}% male</div>
+    </div>
+  `;
+}
+
+function renderFunFacts() {
+  const c = COHORT;
+  const topPt = c.top_active[0];
+  const topCost = c.top_expensive[0];
+  const topDiag = c.top_diagnoses[0];
+  const topDrug = c.top_drugs[0];
+  document.getElementById('funFacts').innerHTML = `
+    <div class="fun-fact" data-emoji="📋">
+      <div class="fun-fact-label">Most Active Patient</div>
+      <div class="fun-fact-value">${topPt.total} episodes</div>
+      <div class="fun-fact-desc">Patient ${topPt.id} had ${topPt.total} total healthcare contacts — more than 3 per week, every week for 4 years</div>
+    </div>
+    <div class="fun-fact" data-emoji="💊">
+      <div class="fun-fact-label">Most Expensive Patient (Drugs)</div>
+      <div class="fun-fact-value">€${topCost.cost.toLocaleString()}</div>
+      <div class="fun-fact-desc">Patient ${topCost.id} — state reimbursed drug costs alone over the observation period</div>
+    </div>
+    <div class="fun-fact" data-emoji="🏥">
+      <div class="fun-fact-label">Most Common Diagnosis</div>
+      <div class="fun-fact-value">${topDiag.code}</div>
+      <div class="fun-fact-desc">${topDiag.name} — appeared ${topDiag.count.toLocaleString()} times across all patient records</div>
+    </div>
+    <div class="fun-fact" data-emoji="💉">
+      <div class="fun-fact-label">Most Prescribed Drug</div>
+      <div class="fun-fact-value" style="font-size:1.1rem;text-transform:capitalize;">${topDrug.name}</div>
+      <div class="fun-fact-desc">Prescribed ${topDrug.count} times across the cohort — State spent €${(c.total_state_cost).toLocaleString(undefined,{maximumFractionDigits:0})} total on medications</div>
+    </div>
+  `;
+}
+
+function renderPage1Charts() {
+  const c = COHORT;
+  const mono = "'IBM Plex Mono'";
+  const chartDefaults = {
+    color: '#94a3b8',
+    font: { family: "'IBM Plex Sans'" }
+  };
+  Chart.defaults.color = '#94a3b8';
+
+  // Age dist
+  const ageLabs = Object.keys(c.age_distribution);
+  const ageVals = Object.values(c.age_distribution);
+  p1Charts.age = new Chart(document.getElementById('ageChart'), {
+    type: 'bar',
+    data: {
+      labels: ageLabs,
+      datasets: [{
+        data: ageVals,
+        backgroundColor: ['rgba(0,212,255,0.5)','rgba(0,212,255,0.6)','rgba(168,85,247,0.6)','rgba(249,115,22,0.6)','rgba(239,68,68,0.6)','rgba(239,68,68,0.8)'],
+        borderColor: ['#00d4ff','#00d4ff','#a855f7','#f97316','#ef4444','#ef4444'],
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:mono,size:11}}},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:mono,size:10}}}
+      }
+    }
+  });
+
+  // Sex + Outcome doughnut
+  p1Charts.sexOutcome = new Chart(document.getElementById('sexOutcomeChart'), {
+    type:'doughnut',
+    data:{
+      labels:['Female – Alive','Female – Deceased','Male – Alive','Male – Deceased'],
+      datasets:[{
+        data: (() => {
+          const pts = Object.values(PATIENTS);
+          return [
+            pts.filter(p=>p.sex==='F'&&p.outcome==='alive').length,
+            pts.filter(p=>p.sex==='F'&&p.outcome==='deceased').length,
+            pts.filter(p=>p.sex==='M'&&p.outcome==='alive').length,
+            pts.filter(p=>p.sex==='M'&&p.outcome==='deceased').length,
+          ];
+        })(),
+        backgroundColor:['rgba(6,214,160,0.7)','rgba(239,68,68,0.7)','rgba(59,130,246,0.7)','rgba(249,115,22,0.7)'],
+        borderColor:'#111827', borderWidth:3, hoverOffset:8
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,cutout:'60%',
+      plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',font:{family:"'IBM Plex Sans'",size:11},padding:10,boxWidth:10}}}
+    }
+  });
+
+  // Outcome by age group
+  const ageBuckets = ['<40','40-49','50-59','60-69','70-79','80+'];
+  const aliveByAge = ageBuckets.map(b => {
+    return Object.values(PATIENTS).filter(p => {
+      const a = p.age;
+      if (!a) return false;
+      if (b==='<40') return a<40 && p.outcome==='alive';
+      if (b==='40-49') return a>=40&&a<50 && p.outcome==='alive';
+      if (b==='50-59') return a>=50&&a<60 && p.outcome==='alive';
+      if (b==='60-69') return a>=60&&a<70 && p.outcome==='alive';
+      if (b==='70-79') return a>=70&&a<80 && p.outcome==='alive';
+      return a>=80 && p.outcome==='alive';
+    }).length;
+  });
+  const deadByAge = ageBuckets.map(b => {
+    return Object.values(PATIENTS).filter(p => {
+      const a = p.age;
+      if (!a) return false;
+      if (b==='<40') return a<40 && p.outcome==='deceased';
+      if (b==='40-49') return a>=40&&a<50 && p.outcome==='deceased';
+      if (b==='50-59') return a>=50&&a<60 && p.outcome==='deceased';
+      if (b==='60-69') return a>=60&&a<70 && p.outcome==='deceased';
+      if (b==='70-79') return a>=70&&a<80 && p.outcome==='deceased';
+      return a>=80 && p.outcome==='deceased';
+    }).length;
+  });
+  p1Charts.outcomeAge = new Chart(document.getElementById('outcomeAgeChart'),{
+    type:'bar',
+    data:{
+      labels:ageBuckets,
+      datasets:[
+        {label:'Alive',data:aliveByAge,backgroundColor:'rgba(34,197,94,0.6)',borderColor:'#22c55e',borderWidth:1},
+        {label:'Deceased',data:deadByAge,backgroundColor:'rgba(239,68,68,0.6)',borderColor:'#ef4444',borderWidth:1}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',font:{size:11},padding:10,boxWidth:10}}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:mono,size:11}},stacked:false},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:mono,size:10}}}
+      }
+    }
+  });
+
+  // Top diagnoses horizontal bar
+  const diagTop = c.top_diagnoses.slice(0,12).reverse();
+  p1Charts.diag = new Chart(document.getElementById('diagChart'),{
+    type:'bar',
+    data:{
+      labels:diagTop.map(d=>`${d.code} · ${d.name.slice(0,38)}`),
+      datasets:[{
+        data:diagTop.map(d=>d.count),
+        backgroundColor:'rgba(249,115,22,0.55)',
+        borderColor:'#f97316',borderWidth:1
+      }]
+    },
+    options:{
+      indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:mono,size:10}}},
+        y:{grid:{display:false},ticks:{color:'#94a3b8',font:{family:"'IBM Plex Sans'",size:11}}}
+      }
+    }
+  });
+
+  // Top drugs
+  const drugTop = c.top_drugs.slice(0,12).reverse();
+  p1Charts.drug = new Chart(document.getElementById('drugChart'),{
+    type:'bar',
+    data:{
+      labels:drugTop.map(d=>d.name.slice(0,30)),
+      datasets:[{
+        data:drugTop.map(d=>d.count),
+        backgroundColor:'rgba(6,214,160,0.55)',
+        borderColor:'#06d6a0',borderWidth:1
+      }]
+    },
+    options:{
+      indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:mono,size:10}}},
+        y:{grid:{display:false},ticks:{color:'#94a3b8',font:{family:"'IBM Plex Sans'",size:11}}}
+      }
+    }
+  });
+}
+
+function miniTable(rows, cols, onClickId) {
+  const header = cols.map(c=>`<th style="font-size:0.63rem;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);padding:6px 10px;text-align:left;border-bottom:1px solid var(--border);">${c.label}</th>`).join('');
+  const body = rows.map((r,i)=>`
+    <tr style="cursor:pointer;" onclick="${onClickId ? `openDetail('${r[onClickId]}')` : ''}">
+      <td style="padding:7px 10px;border-bottom:1px solid rgba(30,45,69,0.4);color:var(--text-dim);font-family:'IBM Plex Mono',monospace;font-size:0.72rem;">${i+1}</td>
+      ${cols.map(c=>`<td style="padding:7px 10px;border-bottom:1px solid rgba(30,45,69,0.4);color:var(--text-muted);font-family:${c.mono?'\'IBM Plex Mono\',monospace':'inherit'};font-size:0.8rem;">${r[c.key]||'-'}</td>`).join('')}
+    </tr>`).join('');
+  return `<table style="width:100%;border-collapse:collapse;"><thead><tr><th style="font-size:0.63rem;padding:6px 10px;border-bottom:1px solid var(--border);">#</th>${header}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+function renderLeaderboardTables() {
+  const c = COHORT;
+  // Top active
+  document.getElementById('topActiveTable').innerHTML = miniTable(
+    c.top_active.slice(0,10),
+    [{label:'Patient',key:'id',mono:true},{label:'Total',key:'total',mono:true},{label:'Hosp',key:'hosp',mono:true},{label:'Visits',key:'visits',mono:true}],
+    'id'
+  );
+  // Top expensive
+  document.getElementById('topExpensiveTable').innerHTML = miniTable(
+    c.top_expensive.slice(0,10).map(r=>({...r,cost_fmt:'€'+r.cost.toLocaleString(undefined,{maximumFractionDigits:0})})),
+    [{label:'Patient',key:'id',mono:true},{label:'State Cost',key:'cost_fmt',mono:true}],
+    'id'
+  );
+  // Most hosp
+  document.getElementById('topHospTable').innerHTML = miniTable(
+    c.most_hosp.slice(0,10),
+    [{label:'Patient',key:'id',mono:true},{label:'Hosp',key:'hosp',mono:true},{label:'Age',key:'age',mono:true},{label:'Sex',key:'sex',mono:true},{label:'Outcome',key:'outcome'}],
+    'id'
+  );
+  // Died youngest
+  document.getElementById('diedYoungestTable').innerHTML = miniTable(
+    c.died_youngest.filter(p=>p.age<60).slice(0,10).map(r=>({...r, diag_short: r.death_diag_name?r.death_diag_name.slice(0,30):'?'})),
+    [{label:'Patient',key:'id',mono:true},{label:'Age',key:'age',mono:true},{label:'Cause',key:'diag_short'}],
+    'id'
+  );
+}
+
+// ================================================================
+// PAGE 2 — BROWSER
+// ================================================================
+function initPage2() {
+  filteredIds = Object.keys(PATIENTS);
+  renderTable();
+
+  document.getElementById('searchInput').addEventListener('input', e => {
+    searchQuery = e.target.value.trim().toUpperCase();
+    renderTable();
+  });
+
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+      chip.classList.add('active');
+      activeFilter = chip.dataset.filter;
+      renderTable();
+    });
+  });
+
+  document.querySelectorAll('.lb-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.lb-tab').forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      const s = tab.dataset.sort;
+      const d = parseInt(tab.dataset.dir);
+      if (s === 'age_death_asc') {
+        currentSort = {col:'age', dir:1, onlyDeceased:true};
+      } else {
+        currentSort = {col:s, dir:d, onlyDeceased:false};
+      }
+      renderTable();
+    });
+  });
+
+  document.querySelectorAll('[data-col]').forEach(th => {
+    th.addEventListener('click', () => {
+      const col = th.dataset.col;
+      if (currentSort.col === col) {
+        currentSort.dir *= -1;
+      } else {
+        currentSort = {col, dir:-1};
+      }
+      document.querySelectorAll('[data-col]').forEach(t=>t.classList.remove('sorted'));
+      th.classList.add('sorted');
+      th.querySelector('.sort-arrow').textContent = currentSort.dir === -1 ? '↓' : '↑';
+      renderTable();
+    });
+  });
+}
+
+function getFilteredPatients() {
+  let pts = Object.values(PATIENTS);
+
+  if (searchQuery) {
+    pts = pts.filter(p => p.id.includes(searchQuery));
+  }
+
+  switch(activeFilter) {
+    case 'deceased': pts = pts.filter(p=>p.outcome==='deceased'); break;
+    case 'alive':    pts = pts.filter(p=>p.outcome==='alive'); break;
+    case 'female':   pts = pts.filter(p=>p.sex==='F'); break;
+    case 'male':     pts = pts.filter(p=>p.sex==='M'); break;
+    case 'many_hosp': pts = pts.filter(p=>p.hosp_count>=10); break;
+    case 'high_cost': pts = pts.filter(p=>p.state_cost>=5000); break;
+    case 'young_death': pts = pts.filter(p=>p.outcome==='deceased'&&p.age<60); break;
+  }
+
+  if (currentSort.onlyDeceased) {
+    pts = pts.filter(p=>p.outcome==='deceased'&&p.age);
+  }
+
+  pts.sort((a,b) => {
+    let av = a[currentSort.col] ?? 0;
+    let bv = b[currentSort.col] ?? 0;
+    if (typeof av === 'string') av = av.toLowerCase();
+    if (typeof bv === 'string') bv = bv.toLowerCase();
+    return av < bv ? -currentSort.dir : av > bv ? currentSort.dir : 0;
+  });
+
+  return pts;
+}
+
+function renderTable() {
+  const pts = getFilteredPatients();
+  filteredIds = pts.map(p=>p.id);
+  document.getElementById('tableInfo').textContent = `Showing ${pts.length} of ${Object.keys(PATIENTS).length} patients`;
+
+  const rows = pts.map(p => {
+    const isDeceased = p.outcome === 'deceased';
+    const isYoung    = isDeceased && p.age && p.age < 60;
+    const rowClass   = isYoung ? 'deceased-young' : isDeceased ? 'deceased-row' : 'alive-row';
+    const outcomeTag = isDeceased
+      ? `<span class="tag red">Deceased</span>`
+      : `<span class="tag green">Alive</span>`;
+    const costColor = p.state_cost > 5000 ? 'color:#ffd166;' : '';
+    return `<tr class="${rowClass}" onclick="openDetail('${p.id}')">
+      <td class="mono" style="color:var(--accent);font-size:0.82rem;">${p.id}</td>
+      <td class="mono">${p.sex==='F'?'♀ F':'♂ M'}</td>
+      <td class="mono">${p.age??'?'}</td>
+      <td>${outcomeTag}${isDeceased&&p.death_date?`<div style="font-size:0.68rem;color:var(--text-dim);margin-top:2px;">${p.death_date.slice(0,7)}</div>`:''}</td>
+      <td class="mono" style="${p.hosp_count>=10?'color:var(--orange);font-weight:600;':''}">${p.hosp_count}</td>
+      <td class="mono" style="${p.visits_count>=200?'color:var(--purple);font-weight:600;':''}">${p.visits_count}</td>
+      <td class="mono">${p.meds_count}</td>
+      <td class="mono" style="font-weight:600;${p.total>=200?'color:var(--accent);':''}">${p.total}</td>
+      <td class="mono" style="${costColor}">€${p.state_cost.toLocaleString(undefined,{maximumFractionDigits:0})}</td>
+      <td><button class="view-btn" onclick="event.stopPropagation();openDetail('${p.id}')">View →</button></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('patientTableBody').innerHTML = rows ||
+    `<tr><td colspan="10" class="empty-state">No patients match the current filter.</td></tr>`;
+}
+
+// ================================================================
+// PAGE 3 — DETAIL
+// ================================================================
+function openDetail(pid) {
+  currentDetailId = pid;
+  const p = PATIENTS[pid];
+  if (!p) return;
+  renderDetail(p);
+  showPage('page3');
+  window.scrollTo(0,0);
+}
+
+function goRandom() {
+  const ids = Object.keys(PATIENTS);
+  const pid = ids[Math.floor(Math.random()*ids.length)];
+  openDetail(pid);
+}
+
+function renderDetail(p) {
+  const isDeceased = p.outcome === 'deceased';
+  const deathInfo  = isDeceased ? `Died ${p.death_date} · ${p.death_diag_code}: ${(p.death_diag_name||'').slice(0,50)}` : 'Alive as of end 2017';
+
+  // Find current position in filteredIds for prev/next
+  const idx = filteredIds.indexOf(p.id);
+  const prevId = idx > 0 ? filteredIds[idx-1] : null;
+  const nextId = idx < filteredIds.length-1 ? filteredIds[idx+1] : null;
+  const navHtml = `
+    <div class="detail-nav">
+      ${prevId?`<button class="btn" onclick="openDetail('${prevId}')">← Prev</button>`:'<button class="btn" disabled style="opacity:0.3;">← Prev</button>'}
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:0.7rem;color:var(--text-dim);">${idx>=0?idx+1:'?'} / ${filteredIds.length}</span>
+      ${nextId?`<button class="btn" onclick="openDetail('${nextId}')">Next →</button>`:'<button class="btn" disabled style="opacity:0.3;">Next →</button>'}
+      <button class="btn btn-purple" onclick="goRandom()">&#9684; Random</button>
+      <button class="btn btn-accent" onclick="showPage('page2')">← Back to Browser</button>
+    </div>`;
+
+  // Key diagnosis tags
+  const diagTags = (p.top_diagnoses||[]).slice(0,5).map(d =>
+    `<span class="tag" style="margin-right:4px;margin-bottom:4px;">${d.code} · ${(d.name||d.code).slice(0,35)}</span>`
+  ).join('');
+
+  const sexLabel = p.sex === 'F' ? 'Female' : 'Male';
+
+  // KPIs
+  const kpis = `<div class="kpi-row" style="grid-template-columns:repeat(5,1fr);">
+    <div class="kpi-card" style="--kpi-color:#00d4ff;">
+      <div class="kpi-label">Total Episodes</div>
+      <div class="kpi-value">${p.total}</div>
+      <div class="kpi-sub">All healthcare contacts</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#a855f7;">
+      <div class="kpi-label">Outpatient Visits</div>
+      <div class="kpi-value">${p.visits_count}</div>
+      <div class="kpi-sub">${p.top_specs.length?p.top_specs[0].name.slice(0,25):''}</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#f97316;">
+      <div class="kpi-label">Hospitalisations</div>
+      <div class="kpi-value">${p.hosp_count}</div>
+      <div class="kpi-sub">${p.hospitalisations.reduce((s,h)=>s+h.days,0)} total inpatient days</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#ffd166;">
+      <div class="kpi-label">Prescriptions</div>
+      <div class="kpi-value">${p.meds_count}</div>
+      <div class="kpi-sub">${p.drug_summary.length} unique drugs</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#ef4444;">
+      <div class="kpi-label">State Drug Cost</div>
+      <div class="kpi-value" style="font-size:1.4rem;">€${p.state_cost.toLocaleString(undefined,{maximumFractionDigits:0})}</div>
+      <div class="kpi-sub">Patient paid: €${p.patient_cost.toFixed(0)}</div>
+    </div>
+  </div>`;
+
+  // Hospitalisation table
+  const hospRows = p.hospitalisations.map(h => {
+    const isCritical = h.days >= 7;
+    return `<tr${isCritical?' style="background:rgba(239,68,68,0.04);"':''}>
+      <td style="white-space:nowrap;">${h.admission}</td>
+      <td style="white-space:nowrap;">${h.discharge}</td>
+      <td class="code-cell" style="${h.days>=7?'color:#ef4444;font-weight:600;':''}${h.days>=4?'color:#f97316;':''}">${h.days}d</td>
+      <td class="code-cell">${h.main_code}</td>
+      <td style="font-size:0.78rem;max-width:220px;">${(h.main_name||h.main_code).slice(0,60)}</td>
+      <td style="font-size:0.74rem;max-width:180px;">${h.additional_codes.slice(0,4).join(' · ')}</td>
+    </tr>`;
+  }).join('');
+
+  const hospTable = p.hospitalisations.length ? `
+    <table class="hosp-table">
+      <thead><tr>
+        <th>Admission</th><th>Discharge</th><th>Days</th>
+        <th>ICD-10</th><th>Diagnosis</th><th>Additional</th>
+      </tr></thead>
+      <tbody>${hospRows}</tbody>
+    </table>` : `<div class="empty-state" style="padding:20px;">No hospitalisations recorded.</div>`;
+
+  // Medication rows
+  const maxCost = Math.max(...(p.drug_summary.map(d=>d.state)||[1]));
+  const medRows = p.drug_summary.map(d => {
+    const pct = maxCost > 0 ? (d.state/maxCost*100).toFixed(1) : 0;
+    const colors = ['#ef4444','#a855f7','#00d4ff','#06d6a0','#ffd166','#f97316','#3b82f6'];
+    const ci = p.drug_summary.indexOf(d) % colors.length;
+    return `<div class="med-row">
+      <div class="med-atc">${d.atc}</div>
+      <div style="flex:1.5;">
+        <div class="med-name">${d.name}</div>
+        <div class="med-class-txt">${d.drug_class.slice(0,40)}</div>
+      </div>
+      <div class="cost-bar-wrap">
+        <div class="cost-bar-label"><span>State: €${d.state.toLocaleString(undefined,{maximumFractionDigits:0})}</span><span>${d.count} Rx</span></div>
+        <div class="cost-bar"><div class="cost-bar-fill" style="width:${pct}%;background:${colors[ci]};"></div></div>
+        <div class="cost-bar-label"><span>Patient: €${d.patient.toFixed(0)}</span></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Visits by year chart data
+  const vyYears = Object.keys(p.visits_by_year).sort();
+  const vyVals  = vyYears.map(y=>p.visits_by_year[y]);
+  const hbYears = [...new Set([...Object.keys(p.hosp_by_year),...vyYears])].sort();
+
+  // Auto-generated narrative
+  const narrative = generateNarrative(p);
+
+  // Similar patients
+  const similar = findSimilar(p);
+  const similarHtml = similar.map(s => `
+    <div class="similar-card" onclick="openDetail('${s.id}')">
+      <div class="similar-pid">${s.id}</div>
+      <div style="flex:1;">
+        <div style="font-size:0.82rem;font-weight:600;color:var(--text);">${s.sex==='F'?'Female':'Male'}, age ${s.age??'?'} · ${s.outcome==='deceased'?'<span class=\'tag red\'>Deceased</span>':'<span class=\'tag green\'>Alive</span>'}</div>
+        <div style="font-size:0.75rem;color:var(--text-dim);margin-top:3px;">${s.total} episodes · ${s.hosp_count} hosp · €${s.state_cost.toLocaleString(undefined,{maximumFractionDigits:0})} state cost</div>
+        <div style="font-size:0.72rem;color:var(--text-dim);">Match: ${s.matchReason}</div>
+      </div>
+      <div style="font-size:0.7rem;color:var(--accent);font-family:'IBM Plex Mono',monospace;">View →</div>
+    </div>`).join('');
+
+  const chartId1 = `visits_${p.id}_${Date.now()}`;
+  const chartId2 = `hosp_${p.id}_${Date.now()}`;
+  const chartId3 = `cost_${p.id}_${Date.now()}`;
+
+  const html = `
+    <!-- HEADER -->
+    <div class="detail-header">
+      <div class="detail-header-grid">
+        <div class="pid-badge ${isDeceased?'deceased':''}">${p.id}</div>
+        <div>
+          <div style="font-size:0.7rem;letter-spacing:3px;text-transform:uppercase;color:var(--text-dim);margin-bottom:6px;">Clinical Patient Record</div>
+          <div style="font-size:1.6rem;font-weight:700;line-height:1.1;">${sexLabel}, Age ${p.age??'?'} &nbsp;·&nbsp; <span style="color:${isDeceased?'var(--red)':'var(--green)'};">${isDeceased?'Deceased':'Alive'}</span></div>
+          <div style="font-size:0.8rem;color:var(--text-dim);margin-top:6px;">${deathInfo}</div>
+          <div style="margin-top:10px;">${diagTags}</div>
+        </div>
+        ${navHtml}
+      </div>
+    </div>
+
+    ${kpis}
+
+    <!-- NARRATIVE -->
+    <div class="section-divider">Auto-Generated Clinical Narrative</div>
+    <div class="grid-2">
+      ${narrative}
+    </div>
+
+    <!-- TIMELINE + CHARTS -->
+    <div class="section-divider">Clinical Timeline & Activity</div>
+    <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:20px;margin-bottom:20px;">
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>Hospitalisations — All Episodes</div>
+        ${hospTable}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:#a855f7;box-shadow:0 0 8px #a855f7;"></span>Outpatient Visits by Year</div>
+          <div class="chart-wrap-sm"><canvas id="${chartId1}"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:#f97316;box-shadow:0 0 8px #f97316;"></span>Hospitalisations by Year</div>
+          <div class="chart-wrap-sm"><canvas id="${chartId2}"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MEDS + COST -->
+    <div class="section-divider">Medication Therapy</div>
+    <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:20px;margin-bottom:20px;">
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:#ffd166;box-shadow:0 0 8px #ffd166;"></span>Drug Regimen & Costs</div>
+        ${medRows||'<div class="empty-state" style="padding:20px;">No medications recorded.</div>'}
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:#ef4444;box-shadow:0 0 8px #ef4444;"></span>Drug Cost Distribution</div>
+        <div class="chart-wrap"><canvas id="${chartId3}"></canvas></div>
+      </div>
+    </div>
+
+    <!-- SIMILAR PATIENTS -->
+    <div class="section-divider">Find Similar Patients</div>
+    <div class="card" style="margin-bottom:24px;">
+      <div class="card-title"><span class="dot" style="background:#06d6a0;box-shadow:0 0 8px #06d6a0;"></span>5 Most Similar Patients (by diagnosis profile + episode volume)</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">${similarHtml||'<div class="empty-state" style="padding:20px;">No similar patients found.</div>'}</div>
+    </div>
+  `;
+
+  document.getElementById('detailContent').innerHTML = html;
+
+  // Render charts
+  const mono = "'IBM Plex Mono'";
+  setTimeout(() => {
+    // Visits chart
+    if (vyYears.length) {
+      new Chart(document.getElementById(chartId1), {
+        type:'bar',
+        data:{labels:vyYears,datasets:[{data:vyVals,backgroundColor:'rgba(168,85,247,0.6)',borderColor:'#a855f7',borderWidth:1}]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:mono,size:11}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:mono,size:10}}}}}
+      });
+    }
+    // Hosp chart
+    const hbVals = hbYears.map(y=>p.hosp_by_year[y]||0);
+    if (hbYears.length) {
+      new Chart(document.getElementById(chartId2), {
+        type:'bar',
+        data:{labels:hbYears,datasets:[{data:hbVals,backgroundColor:hbVals.map(v=>v>=5?'rgba(239,68,68,0.7)':v>=3?'rgba(249,115,22,0.7)':'rgba(59,130,246,0.5)'),borderColor:hbVals.map(v=>v>=5?'#ef4444':v>=3?'#f97316':'#3b82f6'),borderWidth:1}]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:mono,size:11}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:mono,size:10},stepSize:1},min:0}}}
+      });
+    }
+    // Cost doughnut
+    if (p.drug_summary.length) {
+      const colors=['rgba(239,68,68,0.75)','rgba(168,85,247,0.75)','rgba(0,212,255,0.75)','rgba(6,214,160,0.75)','rgba(255,209,102,0.75)','rgba(249,115,22,0.75)','rgba(59,130,246,0.75)'];
+      new Chart(document.getElementById(chartId3),{
+        type:'doughnut',
+        data:{labels:p.drug_summary.map(d=>d.name),datasets:[{data:p.drug_summary.map(d=>d.state),backgroundColor:colors,borderColor:'#111827',borderWidth:3,hoverOffset:8}]},
+        options:{responsive:true,maintainAspectRatio:false,cutout:'55%',plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',font:{family:"'IBM Plex Sans'",size:10},padding:8,boxWidth:10}},tooltip:{callbacks:{label:(ctx)=>` €${ctx.raw.toLocaleString(undefined,{maximumFractionDigits:0})} (${p.state_cost>0?((ctx.raw/p.state_cost)*100).toFixed(1):0}%)`}}}}
+      });
+    }
+  }, 50);
+}
+
+// ================================================================
+// AUTO-GENERATED NARRATIVE
+// ================================================================
+function generateNarrative(p) {
+  const isDeceased = p.outcome === 'deceased';
+  const sexLabel   = p.sex === 'F' ? 'woman' : 'man';
+  const topDiag    = p.top_diagnoses[0] || {code:'?', name:'unknown'};
+  const topSpec    = p.top_specs[0] || {name:'unknown', count:0};
+  const topDrug    = p.drug_summary[0] || {name:'no medications recorded', state:0};
+  const totalDays  = p.hospitalisations.reduce((s,h)=>s+h.days,0);
+  const yearSpan   = (() => {
+    const years = [...Object.keys(p.visits_by_year), ...Object.keys(p.hosp_by_year)];
+    if (!years.length) return 'within the observation period';
+    return `${Math.min(...years)}–${Math.max(...years)}`;
+  })();
+  const pctCovered = p.state_cost+p.patient_cost > 0
+    ? ((p.state_cost/(p.state_cost+p.patient_cost))*100).toFixed(0) : 100;
+  const avgVisitsPerYear = p.visits_count > 0
+    ? Math.round(p.visits_count / Math.max(Object.keys(p.visits_by_year).length,1)) : 0;
+
+  // Detect dialysis
+  const isDialysis = p.hospitalisations.some(h => h.additional_codes.includes('Z491')) ||
+    (p.top_specs.some(s => s.name.toLowerCase().includes('nefro')));
+
+  // Detect AF
+  const hasAF = p.top_diagnoses.some(d => d.code === 'I480' || d.code === 'I48');
+  const hasMI = p.top_diagnoses.some(d => d.code.startsWith('I2'));
+  const hasCKD = p.top_diagnoses.some(d => d.code.startsWith('N18'));
+  const hasHT  = p.top_diagnoses.some(d => d.code === 'I10' || d.code.startsWith('I11') || d.code.startsWith('I12'));
+  const hasDM  = p.top_diagnoses.some(d => d.code.startsWith('E11') || d.code.startsWith('E10') || d.code.startsWith('E14'));
+
+  const conditions = [
+    hasMI && 'ischaemic heart disease / myocardial infarction',
+    hasCKD && 'chronic kidney disease',
+    hasHT  && 'hypertension',
+    hasDM  && 'diabetes mellitus',
+    hasAF  && 'atrial fibrillation',
+    isDialysis && 'renal replacement therapy (dialysis)',
+  ].filter(Boolean);
+
+  const profile = `
+    <div class="narrative">
+      <h3>01 · Patient Profile</h3>
+      <p>
+        <strong>${p.id}</strong> is a <strong>${p.age??'unknown age'}-year-old ${sexLabel}</strong> from residence zone ${p.id.includes('-')?'(coded)':'unknown'}.
+        The patient was observed ${yearSpan} with a total of <strong>${p.total} healthcare contacts</strong>,
+        including <strong>${p.hosp_count} hospitalisations</strong> (${totalDays} inpatient days),
+        <strong>${p.visits_count} outpatient visits</strong>, and <strong>${p.meds_count} prescriptions</strong>.
+        ${conditions.length ? `Key conditions include: <strong>${conditions.join(', ')}</strong>.` : `The dominant diagnosis is <strong>${topDiag.code} — ${(topDiag.name||'').slice(0,50)}</strong>.`}
+        The patient is <strong>${isDeceased
+          ? `deceased (died ${p.death_date}, cause: ${p.death_diag_code} — ${(p.death_diag_name||'').slice(0,50)})`
+          : 'alive as of end of 2017'}</strong>.
+      </p>
+    </div>`;
+
+  const care = `
+    <div class="narrative info">
+      <h3>02 · Care Pattern</h3>
+      <p>
+        The most visited specialty was <strong>${topSpec.name}</strong> (${topSpec.count} visits).
+        ${avgVisitsPerYear > 50 ? `With ~${avgVisitsPerYear} outpatient visits per year, the patient likely attended <strong>regular scheduled sessions</strong> (e.g. dialysis, chronic disease monitoring).` : ''}
+        ${p.hosp_count === 0 ? 'The patient had <strong>no hospitalisations</strong> in the dataset — suggesting management was primarily ambulatory.' : ''}
+        ${p.hosp_count >= 5 ? `The patient had <strong>${p.hosp_count} hospital admissions</strong>, indicating <strong>unstable or complex disease</strong> requiring repeated inpatient care.` : ''}
+        ${p.drug_summary.length > 0 ? `The main drug by state cost was <strong>${topDrug.name}</strong>
+        (state reimbursement: €${topDrug.state.toLocaleString(undefined,{maximumFractionDigits:0})}),
+        which is 100% covered by the state.` : 'No medications were recorded in the compensation database.'}
+        ${p.state_cost > 0 ? `The state reimbursed <strong>${pctCovered}%</strong> of total drug costs (€${p.state_cost.toLocaleString(undefined,{maximumFractionDigits:0})} vs patient's €${p.patient_cost.toFixed(0)}).` : ''}
+      </p>
+    </div>`;
+
+  const assessment = `
+    <div class="narrative warn" style="margin-top:0;">
+      <h3>03 · Points for Discussion</h3>
+      <p>
+        ${p.hosp_count >= 7 ? `<strong>Frequent hospitalisations (${p.hosp_count})</strong> may indicate poorly controlled chronic disease or acute-on-chronic deterioration. ` : ''}
+        ${isDialysis ? '<strong>Dialysis dependency</strong> (Z491) significantly increases cardiovascular risk and life expectancy is substantially reduced compared to the general population. ' : ''}
+        ${hasAF ? '<strong>Atrial fibrillation</strong> in the context of cardiovascular disease requires anticoagulation — check if therapy is present. ' : ''}
+        ${hasMI && hasDM ? '<strong>Concurrent diabetes + MI</strong> is a high-risk combination — aggressive secondary prevention is critical. ' : ''}
+        ${isDeceased && p.age && p.age < 60 ? `<strong>Premature death at age ${p.age}</strong> — this is a preventable death in the context of modern cardiovascular care. ` : ''}
+        ${p.meds_count === 0 ? '<strong>No prescriptions recorded</strong> — either the patient was not receiving compensated medications, or they were managed with non-reimbursed drugs. ' : ''}
+        ${p.state_cost > 10000 ? `<strong>High state drug expenditure (€${p.state_cost.toLocaleString(undefined,{maximumFractionDigits:0})})</strong> — this patient represents a significant resource burden. ` : ''}
+        ${p.total < 10 ? '<strong>Very few healthcare contacts</strong> — patient may have been lost to follow-up or managed outside this system. ' : ''}
+        Consider: was care coordinated? Were secondary prevention targets met? Was there a care gap after discharge?
+      </p>
+    </div>`;
+
+  return `<div>${profile}${care}</div><div>${assessment}</div>`;
+}
+
+// ================================================================
+// FIND SIMILAR PATIENTS
+// ================================================================
+function findSimilar(p) {
+  const topCode = p.top_diagnoses.length ? p.top_diagnoses[0].code.slice(0,3) : null;
+  const topSpec  = p.top_specs.length ? p.top_specs[0].name : null;
+
+  return Object.values(PATIENTS)
+    .filter(other => other.id !== p.id)
+    .map(other => {
+      let score = 0;
+      let reasons = [];
+
+      // Same top diagnosis category
+      if (topCode && other.top_diagnoses.some(d => d.code.startsWith(topCode))) {
+        score += 3;
+        reasons.push(`Same diagnosis (${topCode}x)`);
+      }
+      // Same outcome
+      if (other.outcome === p.outcome) { score += 1; }
+      // Similar episode count (within 30%)
+      if (p.total > 0) {
+        const ratio = other.total / p.total;
+        if (ratio >= 0.7 && ratio <= 1.3) { score += 2; reasons.push('Similar episode count'); }
+      }
+      // Same sex
+      if (other.sex === p.sex) { score += 1; }
+      // Similar age (within 10 years)
+      if (p.age && other.age && Math.abs(other.age - p.age) <= 10) {
+        score += 1; reasons.push(`Similar age (${other.age})`);
+      }
+      // Same top specialty
+      if (topSpec && other.top_specs.some(s => s.name === topSpec)) {
+        score += 2; reasons.push('Same specialist');
+      }
+
+      return {...other, score, matchReason: reasons.slice(0,2).join(' · ') || 'General similarity'};
+    })
+    .filter(o => o.score >= 3)
+    .sort((a,b) => b.score - a.score)
+    .slice(0,5);
+}
+
+// ================================================================
+// START
+// ================================================================
+boot();
+</script>
+</body>
+</html>
